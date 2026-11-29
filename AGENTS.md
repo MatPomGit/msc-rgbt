@@ -84,4 +84,6 @@ Read the latest [AUTOPILOT_PLAN.md](AUTOPILOT_PLAN.md) v1.4.0 or later and [P01 
 - Weryfikuj exact SHA, pochodzenie danych, wymagane zatwierdzenia GitHub i różnicę między merge, badaniem a wdrożeniem.
 
 ## Runbook (obowiązkowy)
-Utrzymuj [runbook](docs/operations/runbook.md) jako kanoniczną instrukcję operacyjną. Aktualizuj go w tym samym PR co zmiana poleceń, środowiska lub procedur awaryjnych; nie usuwaj ani nie duplikuj.
+Utrzymuj [runbook](docs/runbook.md) jako kanoniczną instrukcję operacyjną. Aktualizuj go w tym samym PR co zmiana poleceń, środowiska lub procedur awaryjnych; nie usuwaj ani nie duplikuj.
+
+KISS: wybieraj najprostszą architekturę i obsługę spełniającą wymagania. Nie dodawaj warstw, usług, frameworków, zależności, konfiguracji ani katalogów na zapas. Uzasadniaj dodatkową złożoność; testy nie blokują uzasadnionych katalogów.

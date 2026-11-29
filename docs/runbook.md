@@ -1,7 +1,7 @@
 # Runbook msc-rgbt
 
 ## Przygotowanie
-Sprawdź `git rev-parse HEAD`, `git status --short`, [AGENTS.md](../../AGENTS.md), uprawnienia, protokół i dostępne zasoby. Używaj izolowanego środowiska; wersje zależności zgodnie z [CI](../../.github/workflows/offline-tests.yml). Nie uruchamiaj niezaufanych PR na stałym runnerze.
+Sprawdź `git rev-parse HEAD`, `git status --short`, [AGENTS.md](../AGENTS.md), uprawnienia, protokół i dostępne zasoby. Używaj izolowanego środowiska; wersje zależności zgodnie z [CI](../.github/workflows/offline-tests.yml). Nie uruchamiaj niezaufanych PR na stałym runnerze.
 
 ## Weryfikacja i odtwarzanie
 ```bash
