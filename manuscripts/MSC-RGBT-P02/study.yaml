@@ -1,0 +1,51 @@
+# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
+# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
+# Null = not safely extracted; no numerical assumptions were added.
+{
+  "schema_version": 1,
+  "paper_id": "MSC-RGBT-P02",
+  "study_type": "methods",
+  "research_question": "Multispectral fusion depends on physically meaningful exposure timing and spatial registration, not merely frame-arrival order. Does verified exposure-time alignment and geometric registration improve held-out object detection over unsynchronized and single-modality baselines?",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "With fixed detection models and a matched false-alert operating point, measured exposure-time and geometric alignment improve held-out object-detection recall in dynamic scenes over unregistered fixed fusion.",
+      "status": "proposed"
+    },
+    {
+      "id": "H2",
+      "statement": "At increasing temporal skew, valid cross-modal associations decrease, with a larger degradation in high-motion scenes than in static scenes.",
+      "status": "proposed"
+    },
+    {
+      "id": "H3",
+      "statement": "An independently calibrated alignment-validity mask lowers mismatched cross-modal associations compared with accepting all fused pairs, without decreasing valid-pair coverage beyond a predefined margin.",
+      "status": "proposed"
+    }
+  ],
+  "design": {
+    "type": "Collect or reuse calibrated paired RGB/LWIR sequences with documented exposure clocks, common-time transforms and independently assessed alignment residuals.",
+    "unit_of_analysis": "One physical capture sequence or independently recorded dynamic scene; multiple aligned frame pairs are repeated observations.",
+    "population": null,
+    "sample_size": null
+  },
+  "outcomes": {
+    "primary": {
+      "name": "Paired scene-disjoint difference in detection recall between verified exposure-calibrated fusion and the strongest frozen alternative, at matched false alerts per frame.",
+      "unit": null,
+      "definition": "Paired scene-disjoint difference in detection recall between verified exposure-calibrated fusion and the strongest frozen alternative, at matched false alerts per frame."
+    },
+    "secondary": []
+  },
+  "analysis": {
+    "methods": [
+      "Use paired per-sequence contrasts and mixed regression with temporal skew, geometric residual, object speed and their interactions. Report sensor/scene-stratified uncertainty and compare at matched false-positive points. Do not optimize calibration or fusion on final test scenes. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
+      "Paired scene-disjoint difference in detection recall between verified exposure-calibrated fusion and the strongest frozen alternative, at matched false alerts per frame. Fix capture-time clock transform independently; timing or registration thresholds require a prospective uncertainty budget. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+    ],
+    "validation": "Fix capture-time clock transform independently; timing or registration thresholds require a prospective uncertainty budget. No physical synchronization claim from arrival-time alignment or synthetic offsets. Require lawfully used independently labelled pairs, measured timing and calibration residuals before confirmatory testing. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+  },
+  "evidence": {
+    "empirical_results": "not_available",
+    "protocol_frozen": false
+  }
+}

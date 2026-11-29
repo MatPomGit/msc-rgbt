@@ -1,0 +1,51 @@
+# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
+# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
+# Null = not safely extracted; no numerical assumptions were added.
+{
+  "schema_version": 1,
+  "paper_id": "MSC-RGBT-P06",
+  "study_type": "methods",
+  "research_question": "Tracking requires temporal association and independently annotated identities, not frame-level detection accuracy alone. Does modality-aware temporal association reduce identity switches during occlusion and intermittent sensing compared with fixed-fusion and single-modality trackers?",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "With matched underlying detections, modality-aware temporal association lowers identity switches per annotated trajectory relative to RGB-only, LWIR-only and fixed-fusion trackers.",
+      "status": "proposed"
+    },
+    {
+      "id": "H2",
+      "statement": "During real occlusions and controlled single-channel loss, multimodal tracking improves correct post-occlusion identity recovery relative to a tracker assuming uninterrupted sensing.",
+      "status": "proposed"
+    },
+    {
+      "id": "H3",
+      "statement": "Association benefits persist on capture-sequence-disjoint test material after stratifying by object density, camera motion and ground-truth track duration.",
+      "status": "proposed"
+    }
+  ],
+  "design": {
+    "type": "Use legally available paired RGB/LWIR video with verified timestamps, individual object IDs and sequence-disjoint training and test partitions.",
+    "unit_of_analysis": "An independently captured video sequence or annotated trajectory, with repeated frames nested within tracks and scenes.",
+    "population": null,
+    "sample_size": null
+  },
+  "outcomes": {
+    "primary": {
+      "name": "Difference in identity switches per eligible annotated object trajectory between two trackers using the identical frozen detections.",
+      "unit": null,
+      "definition": "Difference in identity switches per eligible annotated object trajectory between two trackers using the identical frozen detections."
+    },
+    "secondary": []
+  },
+  "analysis": {
+    "methods": [
+      "Compare per-sequence paired identity error using clustered bootstrap or a rate model with duration offset; use IDF1/HOTA as separately defined secondary metrics. Preserve equal base detection quality to isolate association rather than detector gain. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
+      "Difference in identity switches per eligible annotated object trajectory between two trackers using the identical frozen detections. ICCV FlexTrack is relevant to missing-modality tracking, but is not a direct multi-object identity-switch benchmark. Track-level ground truth and sequence holdout are mandatory. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+    ],
+    "validation": "ICCV FlexTrack is relevant to missing-modality tracking, but is not a direct multi-object identity-switch benchmark. Track-level ground truth and sequence holdout are mandatory. Independent temporal ID ground truth and source rights are required. Still-image tests are not proof of tracking and must not be presented as such. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+  },
+  "evidence": {
+    "empirical_results": "not_available",
+    "protocol_frozen": false
+  }
+}

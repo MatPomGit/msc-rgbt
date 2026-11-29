@@ -1,0 +1,51 @@
+# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
+# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
+# Null = not safely extracted; no numerical assumptions were added.
+{
+  "schema_version": 1,
+  "paper_id": "MSC-RGBT-P05",
+  "study_type": "methods",
+  "research_question": "Detection performance may degrade across genuinely independent sensor platforms, viewpoints and thermal domains. Can training-only bounded adaptation reduce detection error on unseen RGB/LWIR sensors without access to held-out target annotations?",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "A source-trained detector experiences a measurable held-out recall deficit on unseen independent sensor-domain cohorts compared with source-domain evaluation at the same false-alert point.",
+      "status": "proposed"
+    },
+    {
+      "id": "H2",
+      "statement": "A bounded adaptation procedure trained only on approved source/development material improves unseen target-device recall relative to frozen source-only inference without accessing target test labels.",
+      "status": "proposed"
+    },
+    {
+      "id": "H3",
+      "statement": "Cross-sensor gain remains after controlling for native sampling, class distribution and fixed preprocessing, indicating benefit beyond simple normalization or rescaling.",
+      "status": "proposed"
+    }
+  ],
+  "design": {
+    "type": "Choose independent legally reusable sensor-domain cohorts with harmonized class definitions and explicit optics, resolution and spectral-band metadata; freeze adaptation on training cohorts.",
+    "unit_of_analysis": "An independent acquisition session and device/domain cohort; frames and objects within a cohort are correlated.",
+    "population": null,
+    "sample_size": null
+  },
+  "outcomes": {
+    "primary": {
+      "name": "Target-domain recall difference between bounded adaptation and source-only inference at a fixed false-positive-per-frame operating point.",
+      "unit": null,
+      "definition": "Target-domain recall difference between bounded adaptation and source-only inference at a fixed false-positive-per-frame operating point."
+    },
+    "secondary": []
+  },
+  "analysis": {
+    "methods": [
+      "Report cohort-stratified paired effects and interval estimates, avoiding unsupported inference from a single device pair. Where independent domain count is small, describe limits rather than fitting overconfident cross-domain random effects. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
+      "Target-domain recall difference between bounded adaptation and source-only inference at a fixed false-positive-per-frame operating point. The primary target must be an independent physical sensor or acquisition cohort with compatible labels; resizing does not count as sensor transfer. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+    ],
+    "validation": "The primary target must be an independent physical sensor or acquisition cohort with compatible labels; resizing does not count as sensor transfer. Verified cross-sensor provenance and rights are prerequisites. A single camera resized to multiple resolutions is not adequate transfer evidence. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+  },
+  "evidence": {
+    "empirical_results": "not_available",
+    "protocol_frozen": false
+  }
+}
