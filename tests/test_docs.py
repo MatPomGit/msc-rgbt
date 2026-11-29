@@ -68,6 +68,13 @@ def test_operational_runbook_is_required_and_excluded(tmp_path):
 def test_operational_runbook_cannot_be_published(tmp_path):
     root = _fixture(tmp_path)
     config = root / "mkdocs.yml"
-    config.write_text(config.read_text(encoding="utf-8").replace("  /operations/runbook.md", "  /unrelated.md"), encoding="utf-8")
-    with pytest.raises(ValueError, match="Operational runbook must remain outside public navigation"):
+    config.write_text(
+        config.read_text(encoding="utf-8").replace(
+            "  /operations/runbook.md", "  /unrelated.md"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(
+        ValueError, match="Operational runbook must remain outside public navigation"
+    ):
         check(root)
