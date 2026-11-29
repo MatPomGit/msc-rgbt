@@ -1,0 +1,51 @@
+# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
+# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
+# Null = not safely extracted; no numerical assumptions were added.
+{
+  "schema_version": 1,
+  "paper_id": "MSC-RGBT-P03",
+  "study_type": "methods",
+  "research_question": "Embedded multispectral perception must be evaluated using instrumented end-to-end cost rather than nominal accelerator throughput. What is the measured energy cost per complete annotated frame for fixed RGB, LWIR and fused perception under predeclared quality constraints?",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "Physically measured full-pipeline Joules per completed frame exceed physically measured inference-only Joules per frame on the same device and fixed workload; nominal TOPS is not an energy comparator.",
+      "status": "proposed"
+    },
+    {
+      "id": "H2",
+      "statement": "Adding sensor capture, alignment and thermal constraints changes the feasible quality-energy-latency Pareto frontier relative to an inference-only comparison.",
+      "status": "proposed"
+    },
+    {
+      "id": "H3",
+      "statement": "Sustained continuous operation increases upper-tail latency or energy per accepted frame relative to short warm-up runs under at least one predeclared fixed pipeline condition.",
+      "status": "proposed"
+    }
+  ],
+  "design": {
+    "type": "Measure sensor capture, preprocessing, inference, fusion and reporting on a documented target device with actual power instrumentation, thermal stabilization and repeatable workloads.",
+    "unit_of_analysis": "An independent device-and-configuration workload run; consecutive frames from one run are clustered.",
+    "population": null,
+    "sample_size": null
+  },
+  "outcomes": {
+    "primary": {
+      "name": "Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint.",
+      "unit": null,
+      "definition": "Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint."
+    },
+    "secondary": []
+  },
+  "analysis": {
+    "methods": [
+      "Integrate physical power with explicit idle correction and instrumentation uncertainty. Compare paired independent runs; report device-run confidence intervals and detection-quality estimates on separate held-out scenes. Model warm-up and thermal changes rather than discarding them. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
+      "Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint. A physically instrumented inference-only energy measurement on the same device is a meaningful paired comparator; nominal TOPS is not an energy estimator. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+    ],
+    "validation": "A physically instrumented inference-only energy measurement on the same device is a meaningful paired comparator; nominal TOPS is not an energy estimator. Physical target-device power measurement is required. No energy claims from host-side processing timings, simulator performance or marketing TOPS values. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+  },
+  "evidence": {
+    "empirical_results": "not_available",
+    "protocol_frozen": false
+  }
+}
