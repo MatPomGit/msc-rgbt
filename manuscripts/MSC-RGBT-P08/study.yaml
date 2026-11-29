@@ -1,0 +1,51 @@
+# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
+# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
+# Null = not safely extracted; no numerical assumptions were added.
+{
+  "schema_version": 1,
+  "paper_id": "MSC-RGBT-P08",
+  "study_type": "methods",
+  "research_question": "Physical camera and clock uncertainty can be propagated into predictive bounds on detection-association error. Do calibrated spatiotemporal uncertainty models yield valid held-out prediction coverage for fusion-induced detection errors?",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "On independently acquired sessions, propagated spatial and temporal calibration uncertainty yields association-risk prediction intervals with better nominal coverage than point-estimate alignment and arbitrary fixed-jitter bounds.",
+      "status": "proposed"
+    },
+    {
+      "id": "H2",
+      "statement": "At matched accepted-decision coverage, an uncertainty-aware decision policy reduces false-high-confidence RGB/LWIR associations compared with a point-registration policy.",
+      "status": "proposed"
+    },
+    {
+      "id": "H3",
+      "statement": "At the same preregistered target risk coverage, the calibrated uncertainty bound remains narrower than a conservative global worst-case margin, preserving usable precision.",
+      "status": "proposed"
+    }
+  ],
+  "design": {
+    "type": "Measure independent calibration sessions with reference targets and common exposure-time evidence, propagate uncertainty through association and test on separate scenes.",
+    "unit_of_analysis": "A physically independent acquisition or calibration session; correspondences and frame pairs are nested in the session.",
+    "population": null,
+    "sample_size": null
+  },
+  "outcomes": {
+    "primary": {
+      "name": "Absolute deviation of observed held-out prediction-bound coverage from a preregistered nominal target for association risk under measured space/time calibration uncertainty.",
+      "unit": null,
+      "definition": "Absolute deviation of observed held-out prediction-bound coverage from a preregistered nominal target for association risk under measured space/time calibration uncertainty."
+    },
+    "secondary": []
+  },
+  "analysis": {
+    "methods": [
+      "Use session-level clustered intervals for empirical coverage and sharpness. Specify nominal coverage and decision thresholds before final evaluation; report reliability conditional on high-skew and out-of-calibration sessions. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
+      "Absolute deviation of observed held-out prediction-bound coverage from a preregistered nominal target for association risk under measured space/time calibration uncertainty. Quantify interval width alongside empirical coverage to prevent vacuous prediction bounds; independent physical calibration sessions are required. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+    ],
+    "validation": "Quantify interval width alongside empirical coverage to prevent vacuous prediction bounds; independent physical calibration sessions are required. Remain OPTIONAL\\_HOLD until physically measured spatial and temporal calibration uncertainty and independent detection labels exist. Average reprojection residuals or synthetic jitter alone are not independently predictive risk bounds. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+  },
+  "evidence": {
+    "empirical_results": "not_available",
+    "protocol_frozen": false
+  }
+}
