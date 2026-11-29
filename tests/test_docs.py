@@ -60,7 +60,7 @@ def test_missing_cli_reference_detected(tmp_path):
 
 def test_operational_runbook_is_required_and_excluded(tmp_path):
     root = _fixture(tmp_path)
-    (root / "docs" / "operations" / "runbook.md").unlink()
+    (root / "docs" / "runbook.md").unlink()
     with pytest.raises(ValueError, match="Missing operational runbook"):
         check(root)
 
@@ -70,7 +70,7 @@ def test_operational_runbook_cannot_be_published(tmp_path):
     config = root / "mkdocs.yml"
     config.write_text(
         config.read_text(encoding="utf-8").replace(
-            "  /operations/runbook.md", "  /unrelated.md"
+            "  /runbook.md", "  /unrelated.md"
         ),
         encoding="utf-8",
     )

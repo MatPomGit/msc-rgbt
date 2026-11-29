@@ -56,7 +56,7 @@ validation:
 
 # Operational instructions are internal, not part of the published site.
 exclude_docs: |
-  /operations/runbook.md
+  /runbook.md
 
 nav:
   - Overview: index.md

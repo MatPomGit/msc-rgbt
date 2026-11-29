@@ -39,7 +39,7 @@ def check(root: Path = ROOT) -> tuple[int, int]:
         raise ValueError("Docs must be rooted at docs/")
     nav = nav_paths(config["nav"])
     declared = set(nav)
-    internal = "operations/runbook.md"
+    internal = "runbook.md"
     runbook = docs / internal
     if not runbook.is_file() or not runbook.read_text(encoding="utf-8").strip():
         raise ValueError("Missing operational runbook")
