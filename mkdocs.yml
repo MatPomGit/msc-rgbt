@@ -54,6 +54,10 @@ validation:
     anchors: warn
     unrecognized_links: warn
 
+# Operational instructions are internal, not part of the published site.
+exclude_docs: |
+  /operations/runbook.md
+
 nav:
   - Overview: index.md
   - Getting started: getting-started.md

@@ -39,7 +39,13 @@ def check(root: Path = ROOT) -> tuple[int, int]:
         raise ValueError("Docs must be rooted at docs/")
     nav = nav_paths(config["nav"])
     declared = set(nav)
-    existing = {p.relative_to(docs).as_posix() for p in docs.rglob("*.md")}
+    internal = "operations/runbook.md"
+    runbook = docs / internal
+    if not runbook.is_file() or not runbook.read_text(encoding="utf-8").strip():
+        raise ValueError("Missing operational runbook")
+    if config.get("exclude_docs", "").strip() != "/" + internal or internal in declared:
+        raise ValueError("Operational runbook must remain outside public navigation")
+    existing = {p.relative_to(docs).as_posix() for p in docs.rglob("*.md")} - {internal}
     if len(nav) != len(declared):
         raise ValueError("Duplicate MkDocs nav item")
     if declared != existing:
