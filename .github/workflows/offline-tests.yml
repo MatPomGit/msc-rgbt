@@ -18,6 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -s docs/runbook.md
           export PYTHONPATH="$PWD/src"
           python3 -m pytest -q
           python3 -m ruff check src tests tools
