@@ -78,8 +78,11 @@ The preflight requires each COCO image to declare positive integer
 annotation counts by category, without aliases or silent class merges.
 For the selected `car` class, the manifest reports total, eligible and
 excluded annotation counts, plus per-reason counts for `iscrowd`,
-`ignore`, malformed/missing boxes, nonpositive boxes, out-of-grid boxes
-and invalid flag values. The declared COCO box encoding is
+`ignore`, missing boxes, malformed boxes, nonpositive boxes, out-of-grid
+boxes and invalid flag values. It also reports whether the `bbox`,
+`iscrowd` and `ignore` fields are present or absent, and the true/false/
+invalid counts for each supplied flag; an omitted flag is not described as
+independently verified false. The declared COCO box encoding is
 `[x, y, width, height]`; footprint bins use finite positive boxes wholly
 inside the declared export grid (edge-touching is allowed). Eligible
 positive-area boxes narrower than one pixel or shorter than one pixel are
