@@ -279,8 +279,9 @@ def prepare(train: Path, validation: Path, class_name: str,
             "source_gt_target_annotation_field_presence": {
                 field: {
                     "present": field_presence[field],
-                    "absent": per_split[name]["source_gt_target_annotations_total"]
-                    - field_presence[field],
+                    "absent": sum(
+                        frame["target_annotation_count"] for frame in selected
+                    ) - field_presence[field],
                 }
                 for field in ("bbox", "iscrowd", "ignore")
             },
