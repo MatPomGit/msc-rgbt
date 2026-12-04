@@ -71,8 +71,7 @@ GitHub authentication has expired, or branch rules reject the operation,
 retry is attempted after subsequent runs and through option 8. This is
 eventual delivery, not a promise of an impossible offline push. Telemetry
 never creates PRs or silently merges anything. The global **4 active PR**
-limit applies to actual code and scientific-result PRs; there is no
-one-active-PR-per-repository restriction.
+limit applies portfolio-wide, and the current repository execution plan also permits only **one active PR in this repository at a time**.
 
 The console displays a 25-character percentage bar during **training
 minibatches**, with ETA computed from actual batches processed. ETA is an
