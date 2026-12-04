@@ -296,6 +296,8 @@ def test_render_existing_metrics_without_retraining(tmp_path):
     assert "AP50_all_points,1.0" in (output / "metrics.csv").read_text()
     svg = (output / "recall.svg").read_text()
     assert "N/A (0/0)" in svg and "UNVERIFIED INPUT" in svg
+    assert "Candidate ceiling" in (output / "fp_per_frame.svg").read_text()
+    assert "N/A" in (output / "footprint.tex").read_text()
     assert all(sha256(output / name) == digest
                for name, digest in manifest["files_sha256"].items())
     with pytest.raises(ValueError, match="new report directory"):
