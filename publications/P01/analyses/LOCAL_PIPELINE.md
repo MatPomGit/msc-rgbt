@@ -210,3 +210,30 @@ it is not called a successful run or published as a result. Only a small SHA-add
 the optional scientific-results PR. Diagnostics use direct Git commits on
 `research-telemetry`. No external emails, expenses, or publisher submissions
 occur.
+
+
+### Automatic local performance reporting
+
+After a successful validation candidate, the existing pipeline invokes
+`arc_rgbt.p01_reporting` on its immutable `validation_metrics.json`.
+It reuses the existing footprint and AP implementations. The new
+`report/` directory contains `metrics.csv`, `footprint.csv`,
+`recall.svg` and `report_manifest.json` (input, implementation and
+output SHA-256). Empty footprint bins have undefined recall, not zero.
+The vector plot labels source COCO footprint, denominators, score and
+IoU, apparent FP/frame and operating-condition status. No confidence
+intervals are invented for unverified video-ID proxies. Outputs are local,
+descriptive, labelled unverified input and never automatically published.
+
+To regenerate a report without inference, training or threshold selection:
+
+```bash
+python -m arc_rgbt.p01_reporting --metrics /path/to/validation_metrics.json --output-dir /path/to/new_report
+```
+
+Only new directories outside the checkout are accepted. Existing reports
+from before this metric-schema extension may lack the required footprint/AP
+fields; do not reconstruct them from partial summaries. An explicit
+`--split holdout` renders only an already produced compatible held-out
+metric report with its author-freeze binding; it never opens source test
+images or annotations and does not authorize held-out evaluation.
