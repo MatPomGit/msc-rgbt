@@ -92,6 +92,18 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
         "at_least_2_reference_negative_groups": False,
     }
     assert all(len(v) == 64 for v in report["implementation_sha256"].values())
+    assert report["annotation_contract"]["bbox_encoding"] == "xywh [x, y, width, height]"
+    assert report["annotation_contract"]["category_selection"] == "exact source category name; no aliases or merges"
+    assert report["per_split"]["train"]["source_annotation_counts_by_category"] == {
+        "car": 2, "person": 1,
+    }
+    assert report["per_split"]["validation"]["source_annotation_counts_by_category"] == {
+        "car": 1, "person": 0,
+    }
+    assert report["per_split"]["train"]["source_gt_target_annotations_total"] == 2
+    assert report["per_split"]["train"]["source_gt_target_annotations_eligible"] == 2
+    assert report["per_split"]["train"]["source_gt_target_annotations_excluded"] == 0
+    assert report["target_annotation_evaluation_eligible"] is True
 
 
 def test_original_overlap_blocks_without_corrupting_source_denominators(tmp_path):
@@ -132,12 +144,24 @@ def test_unknown_group_blocks_not_silently_approved(tmp_path):
     assert report["source_group_ids_missing_or_noncanonical"] == 1
 
 
-def test_unfrozen_crowd_rule_fails_closed(tmp_path):
+def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
     train, validation = dataset(tmp_path, ignored=True)
     result, output = run(tmp_path, train, validation)
-    assert result.returncode != 0
-    assert "crowd/ignore" in result.stderr
-    assert not output.exists()
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["validation"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert report["target_annotation_evaluation_eligible"] is False
+    assert counts["source_gt_target_annotations_total"] == 1
+    assert counts["source_gt_target_annotations_eligible"] == 0
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["iscrowd"] == 1
+    assert counts["frames_with_only_excluded_target_annotations"] == 1
+    assert counts["source_reference_negative_frames"] == 1
+    assert counts["source_reference_negative_frames"] + counts["source_reference_positive_frames"] == counts["frames"]
+    assert counts["source_gt_targets_by_footprint_bin"] == {
+        "small": 0, "intermediate": 0, "reference": 0,
+    }
 
 
 def test_evidence_files_are_immutable(tmp_path):
@@ -262,19 +286,26 @@ def test_reassigned_groups_preserve_paired_support_counts(tmp_path):
     assert report["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
 
 
-def test_off_grid_bbox_cannot_create_false_paired_support(tmp_path):
+def test_off_grid_bbox_is_reported_and_cannot_create_paired_support(tmp_path):
     train, validation = dataset(tmp_path)
     source = json.loads(train.read_text(encoding="utf-8"))
     # This invalid reference-sized car must never establish paired support.
     source["annotations"][1]["bbox"] = [10000, 10000, 20, 20]
     write_json(train, source)
     proc, output = run(tmp_path, train, validation)
-    assert proc.returncode != 0
-    assert "outside COCO image grid" in proc.stderr
-    assert not output.exists()
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["outside_export_grid"] == 1
+    assert counts["source_gt_targets_by_footprint_bin"] == {
+        "small": 1, "intermediate": 0, "reference": 0,
+    }
+    assert counts["paired_small_reference_video_proxy_groups"] == 0
 
 
-def test_reject_out_of_grid_extent_and_negative_origin(tmp_path):
+def test_out_of_grid_extent_and_negative_origin_are_counted(tmp_path):
     train, validation = dataset(tmp_path)
     for i, bbox in enumerate((
         [-1, 0, 4, 4],
@@ -286,9 +317,13 @@ def test_reject_out_of_grid_extent_and_negative_origin(tmp_path):
         source["annotations"][0]["bbox"] = bbox
         modified = write_json(tmp_path / f"off-grid-{i}.json", source)
         proc, output = run(tmp_path, modified, validation, name=f"report-{i}.json")
-        assert proc.returncode != 0
-        assert "outside COCO image grid" in proc.stderr
-        assert not output.exists()
+        assert proc.returncode == 0, proc.stderr
+        report = json.loads(output.read_text(encoding="utf-8"))
+        counts = report["per_split"]["train"]
+        assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+        assert counts["source_gt_target_exclusions_by_reason"]["outside_export_grid"] == 1
+        assert counts["source_gt_target_annotations_excluded"] == 1
+        assert not report["target_annotation_evaluation_eligible"]
 
 
 def test_missing_or_invalid_image_dimensions_fail_closed(tmp_path):
