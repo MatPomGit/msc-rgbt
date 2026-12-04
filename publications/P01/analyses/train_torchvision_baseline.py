@@ -129,8 +129,16 @@ def coco_records(path: Path, *, role: str, target: str = "car") -> list[dict]:
             raise ValueError("Orphan source annotation")
         if ann["category_id"] != category:
             continue
-        if ann.get("ignore", 0) or ann.get("iscrowd", 0):
-            raise ValueError("Source car crowd/ignore policy is not frozen")
+        for flag in ("iscrowd", "ignore"):
+            if flag not in ann:
+                if flag == "iscrowd":
+                    raise ValueError("Source car annotation lacks explicit iscrowd flag")
+                continue
+            value = ann[flag]
+            if type(value) not in (int, bool) or value not in (0, 1, False, True):
+                raise ValueError(f"Source car {flag} flag is invalid")
+            if value:
+                raise ValueError("Source car crowd/ignore policy is not frozen")
         box = ann["bbox"]
         if (not isinstance(box, list) or len(box) != 4
                 or any(type(v) not in (int, float) or not np.isfinite(v) for v in box)):
