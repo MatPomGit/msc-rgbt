@@ -410,6 +410,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"status": summary["status"], "summary": str(summary_path),
                               "published": False}))
             return 2
+        stage("render_validation_report")
+        command([
+            sys.executable, "-m", "arc_rgbt.p01_reporting",
+            "--metrics", str(work / "validation_metrics.json"),
+            "--output-dir", str(work / "report"),
+        ])
         if args.publish:
             stage("publish_results")
             publish(summary_path)
