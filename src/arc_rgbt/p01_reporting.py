@@ -127,6 +127,51 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         '</g></svg>',
     ])
     (output / "recall.svg").write_text("\n".join(svg) + "\n", encoding="utf-8")
+    # Compare the measured false-alert rate with the declared operating budget.
+    rate, budget = ap["fp_per_frame"], footprint["candidate_fp_ceiling"]
+    scale = max(rate, budget, 0.1)
+    fp_svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="250" '
+        'viewBox="0 0 760 250">',
+        '<rect width="760" height="250" fill="white"/>',
+        '<g font-family="sans-serif" font-size="13" fill="#222">',
+        f'<text x="20" y="24">{label}</text>',
+        f'<text x="20" y="46">IoU 0.50; score &gt;= {threshold:.6g}; '
+        f'{ap["fp"]} unmatched detections / {ap["frames"]} frames</text>',
+    ]
+    for tick in range(6):
+        x = 245 + tick * 80
+        fp_svg.append(f'<path d="M{x} 65 V175" stroke="#ddd"/>')
+        fp_svg.append(
+            f'<text x="{x}" y="195" text-anchor="middle">{scale * tick / 5:.3g}</text>'
+        )
+    for y, name, value in ((85, "Observed", rate), (135, "Candidate ceiling", budget)):
+        fp_svg.extend([
+            f'<text x="20" y="{y + 16}">{name}</text>',
+            f'<rect x="245" y="{y}" width="{400 * value / scale:.4f}" '
+            'height="24" fill="#32679b"/>',
+            f'<text x="650" y="{y + 16}">{value:.4f}</text>',
+        ])
+    fp_svg.extend([
+        '<text x="445" y="220" text-anchor="middle">Apparent FP per source frame</text>',
+        '<text x="20" y="240">Source-label-relative rate; not a population upper bound.</text>',
+        '</g></svg>',
+    ])
+    (output / "fp_per_frame.svg").write_text("\n".join(fp_svg) + "\n", encoding="utf-8")
+
+    # Directly includable LaTeX table body, using fixed labels and numeric values.
+    tex = [
+        r"\begin{tabular}{lrrr}", r"\hline",
+        r"COCO footprint & TP & GT & Recall \\", r"\hline",
+    ]
+    tex_labels = (r"$s<8$", r"$8\leq s<16$", r"$s\geq16$")
+    for tex_label, (_, _, tp, n, recall) in zip(tex_labels, rows, strict=True):
+        tex.append(f"{tex_label} & {tp} & {n} & {display(recall)} " + r"\\")
+    tex.extend([r"\hline", r"\end{tabular}"])
+    (output / "footprint.tex").write_text(
+        f"% {split}; descriptive; UNVERIFIED INPUT; IoU 0.50; score >= {threshold:.6g}\n"
+        + "\n".join(tex) + "\n", encoding="utf-8",
+    )
     manifest = {
         "schema_version": 1,
         "input_sha256": hashlib.sha256(raw).hexdigest(),
@@ -135,7 +180,7 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         "evidence_status": "UNVERIFIED_INPUT",
         "scientific_admission": False,
         "files_sha256": {name: sha256(output / name) for name in (
-            "footprint.csv", "metrics.csv", "recall.svg"
+            "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex"
         )},
     }
     (output / "report_manifest.json").write_text(
