@@ -94,7 +94,13 @@ def test_verify_preflight_requires_successful_zip_image_audit(tmp_path):
     train_copy.write_bytes(train.read_bytes())
     val_copy.write_bytes(val.read_bytes())
     train_sha, val_sha = mod.digest(train_copy), mod.digest(val_copy)
+    parts = mod.source_parts(tmp_path)
     source_manifest = {
+        "parts": [
+            {"filename": part.name, "bytes": part.stat().st_size,
+             "sha256": mod.digest(part)}
+            for part in parts
+        ],
         "source_annotations": {
             "train": {"sha256": train_sha},
             "validation": {"sha256": val_sha},
@@ -114,13 +120,18 @@ def test_verify_preflight_requires_successful_zip_image_audit(tmp_path):
     (evidence / "source_manifest.json").write_text(json.dumps(source_manifest))
     (evidence / "p01_group_manifest.json").write_text(json.dumps(group_manifest))
     with pytest.raises(ValueError, match="image-member audit"):
-        mod.verify_preflight(evidence)
+        mod.verify_preflight(evidence, tmp_path)
 
     source_manifest["image_reference_audit_status"] = (
         "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
     )
     (evidence / "source_manifest.json").write_text(json.dumps(source_manifest))
-    assert mod.verify_preflight(evidence) == group_manifest
+    assert mod.verify_preflight(evidence, tmp_path) == group_manifest
+
+    part = parts[0]
+    part.write_bytes(part.read_bytes() + b"changed")
+    with pytest.raises(ValueError, match="archive part SHA-256 mismatch"):
+        mod.verify_preflight(evidence, tmp_path)
 
 
 def test_training_cannot_bypass_rights_acknowledgement(tmp_path):
