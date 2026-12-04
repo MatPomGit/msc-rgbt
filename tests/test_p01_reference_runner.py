@@ -2,12 +2,13 @@
 
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from arc_rgbt.p01_metrics import native_footprint_recall
-from arc_rgbt.p01_reporting import render, sha256
+from arc_rgbt.p01_reporting import build_preview, render, sha256
 
 SCRIPT = Path(__file__).resolve().parents[1] / "publications/P01/analyses/run_coco_reference.py"
 SPEC = importlib.util.spec_from_file_location("run_coco_reference", SCRIPT)
@@ -330,3 +331,40 @@ def test_render_holdout_over_budget_is_not_a_pass(tmp_path):
     assert manifest["split"] == "holdout"
     assert "operating_condition_met,False" in (output / "metrics.csv").read_text()
     assert "apparent_fp_per_frame,1.0" in (output / "metrics.csv").read_text()
+
+
+def test_results_fragment_links_existing_outputs(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    manifest = render(metrics, output)
+    tex = (output / "p01-results.tex").read_text()
+    assert r"\input{footprint.tex}" in tex
+    assert "{recall.pdf}" in tex and "{fp_per_frame.pdf}" in tex
+    assert "UNVERIFIED INPUT" in tex
+    assert manifest["files_sha256"]["p01-results.tex"] == sha256(output / "p01-results.tex")
+    (output / "recall.svg").write_text("modified")
+    with pytest.raises(ValueError, match="artifact hash mismatch"):
+        build_preview(output)
+    assert not (output / "p01-preview.pdf").exists()
+
+
+@pytest.mark.skipif(
+    not shutil.which("pdflatex") or not shutil.which("inkscape"),
+    reason="Optional local LaTeX and SVG conversion toolchain not installed",
+)
+def test_compile_local_preview_with_synthetic_fixture(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    render(metrics, output)
+    pdf = build_preview(output)
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    evidence = json.loads((output / "preview_manifest.json").read_text())
+    assert evidence["scientific_admission"] is False
+    assert evidence["report_manifest_sha256"] == sha256(output / "report_manifest.json")
+    assert evidence["files_sha256"]["p01-preview.pdf"] == sha256(pdf)
+    with pytest.raises(ValueError, match="Preview already exists"):
+        build_preview(output)
