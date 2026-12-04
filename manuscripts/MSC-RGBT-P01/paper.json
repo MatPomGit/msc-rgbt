@@ -1,14 +1,14 @@
 {
   "schema_version": 3,
   "id": "MSC-RGBT-P01",
-  "title": "Rozdzielczość źródłowa i fizyczne granice detekcji RGB/LWIR",
+  "title": "Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point",
   "area": "perception",
   "research_state": "planned",
   "publication_stage": "protocol",
   "relation": "related",
   "owner": {
     "mode": "external",
-    "repository": "MatPomGit/arc-rgbt",
+    "repository": "MatPomGit/msc-rgbt",
     "project_id": "publications/P01/protocol/README.md"
   },
   "manuscript": {
