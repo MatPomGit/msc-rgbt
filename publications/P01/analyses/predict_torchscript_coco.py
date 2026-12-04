@@ -116,8 +116,20 @@ def load_validation(annotations: Path, manifest: Path, class_name: str) -> tuple
         if not isinstance(obj, dict):
             raise ValueError("Malformed source annotation")
         if obj.get("category_id") == eligible[0]:
-            if obj.get("iscrowd", 0) or obj.get("ignore", 0):
-                raise ValueError("Selected source crowd/ignore policy is not frozen")
+            for flag in ("iscrowd", "ignore"):
+                if flag not in obj:
+                    if flag == "iscrowd":
+                        raise ValueError(
+                            "Selected source annotation lacks explicit iscrowd flag"
+                        )
+                    continue
+                value = obj[flag]
+                if type(value) not in (int, bool) or value not in (0, 1, False, True):
+                    raise ValueError(f"Selected source {flag} flag is invalid")
+                if value:
+                    raise ValueError(
+                        "Selected source crowd/ignore policy is not frozen"
+                    )
             positives.add(obj.get("image_id"))
     records = []
     seen = set()
