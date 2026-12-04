@@ -298,7 +298,7 @@ def build_preview(output: Path) -> Path:
     source = root / "manuscripts/MSC-RGBT-P01/main.tex"
     shutil.copyfile(source, output / "main.tex")
     (output / "p01-preview.tex").write_text(
-        r"\def\P01LocalResults{1}" + "\n" + r"\input{main.tex}" + "\n",
+        r"\def\PoneLocalResults{1}" + "\n" + r"\input{main.tex}" + "\n",
         encoding="utf-8",
     )
     for name in ("recall", "fp_per_frame"):
