@@ -167,6 +167,7 @@ def audit_image_members(
 
     file_names = []
     resolved_members = set()
+    resolved_member_counts = {}
     resolved = missing = ambiguous = invalid = fallback = 0
     for image in images:
         raw = image.get("file_name") if isinstance(image, dict) else None
@@ -188,6 +189,9 @@ def audit_image_members(
         if len(matches) == 1:
             resolved += 1
             resolved_members.add(matches[0])
+            resolved_member_counts[matches[0]] = (
+                resolved_member_counts.get(matches[0], 0) + 1
+            )
             continue
         if len(matches) > 1:
             ambiguous += 1
@@ -203,6 +207,9 @@ def audit_image_members(
                 resolved += 1
                 fallback += 1
                 resolved_members.add(basename_matches[0])
+                resolved_member_counts[basename_matches[0]] = (
+                    resolved_member_counts.get(basename_matches[0], 0) + 1
+                )
                 continue
             if len(basename_matches) > 1:
                 ambiguous += 1
@@ -210,6 +217,9 @@ def audit_image_members(
         missing += 1
 
     duplicates = len(file_names) - len(set(file_names))
+    duplicate_resolved_member_references = sum(
+        count - 1 for count in resolved_member_counts.values() if count > 1
+    )
     duplicate_archive_members = sum(
         count - 1 for count in member_counts.values() if count > 1
     )
@@ -217,7 +227,7 @@ def audit_image_members(
         "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
         if not (
             missing or ambiguous or invalid or duplicates
-            or duplicate_archive_members
+            or duplicate_resolved_member_references or duplicate_archive_members
         )
         else "BLOCKED_IMAGE_REFERENCE_MISMATCH"
     )
@@ -225,6 +235,9 @@ def audit_image_members(
         "coco_image_records": len(images),
         "unique_coco_file_names": len(set(file_names)),
         "duplicate_coco_file_name_records": duplicates,
+        "duplicate_resolved_archive_member_references": (
+            duplicate_resolved_member_references
+        ),
         "archive_image_members": len(members),
         "unique_archive_image_members": len(member_set),
         "duplicate_archive_image_member_names": duplicate_archive_members,
