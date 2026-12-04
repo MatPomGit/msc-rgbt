@@ -239,3 +239,25 @@ fields; do not reconstruct them from partial summaries. An explicit
 `--split holdout` renders only an already produced compatible held-out
 metric report with its author-freeze binding; it never opens source test
 images or annotations and does not authorize held-out evaluation.
+
+
+### LaTeX manuscript linkage
+
+The report renderer also writes `p01-results.tex`, a fixed Results fragment
+that includes `footprint.tex` and the two figures. The canonical
+`manuscripts/MSC-RGBT-P01/main.tex` remains a prospective draft without
+automatic inclusion of files from the checkout. For a local working preview,
+run the existing pipeline with `--manuscript-preview`, or build from an
+already computed metric file (no retraining):
+
+```bash
+python -m arc_rgbt.p01_reporting --metrics /path/to/validation_metrics.json --output-dir /path/to/new_report --manuscript-preview
+```
+
+The optional preview requires `pdflatex`, its manuscript packages, and
+`inkscape` on PATH. It converts the existing SVGs to PDF, copies the canonical
+LaTeX source into the report directory, and compiles `p01-preview.pdf` with
+shell escape disabled. The preview and source/figure hashes are recorded in
+`preview_manifest.json`. Without the option, normal reporting does not require
+LaTeX or Inkscape. All output remains outside Git; the preview is explicitly
+labelled UNVERIFIED INPUT and is not a submission-ready empirical manuscript.
