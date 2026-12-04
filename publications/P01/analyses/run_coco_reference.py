@@ -171,6 +171,15 @@ def validation_candidate(
     }
     if cutoff["status"] == "CANDIDATE_ONLY":
         result["status"] = "VALIDATION_CANDIDATE_ONLY"
+        result["validation_footprint"] = native_footprint_recall(
+            val, acquisition_ids=val_groups, annotation_status=ANNOTATION_STATUS,
+            group_basis=GROUP_BASIS, grid_origin=GRID_ORIGIN,
+            operating_score=cutoff["threshold"],
+        )
+        result["validation_ap"] = detection_contract(
+            val, annotation_status=ANNOTATION_STATUS,
+            iou_threshold=0.5, operating_score=cutoff["threshold"],
+        )
     return result, val_groups
 
 
