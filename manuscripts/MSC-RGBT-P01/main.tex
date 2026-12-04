@@ -9,7 +9,7 @@
 \usepackage{booktabs}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
 \author{Mateusz Pomianek}
-\date{Version 0.4.3 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
+\date{Version 0.4.4 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
 \maketitle
@@ -94,6 +94,46 @@ The current state is \texttt{CONDITIONAL\_DESIGN / UNFROZEN / G01 BLOCKED}. Engi
 
 \section{Results}
 No empirical detector results are available. Results, uncertainty intervals and figures will be added only after lawful data admission, execution of the documented validation workflow, an artifact-specific author-approved protocol freeze and any required independent methodological review. Simulated tests and code CI are not experimental findings.
+
+\subsection{Historical source-composition feasibility}
+The operator-reported annotation census of 21 November 2026 (repository issue
+\href{https://github.com/MatPomGit/msc-rgbt/issues/55}{\#55}) provides the
+pre-detector descriptive counts in Table~\ref{tab:historical-census}. These are
+historical source-label counts, not a release-admitted eligible denominator.
+The current stricter annotation and image-member preflight has not been
+executed on the local archive.
+
+\begin{table}[htbp]
+\centering
+\caption{Historical operator-reported train and validation composition.
+Percentages in the footprint rows use the respective total car annotation
+counts; video identifiers are unverified acquisition proxies.}
+\label{tab:historical-census}
+\small
+\begin{tabular}{lrr}
+\toprule
+Quantity & Train & Validation \\
+\midrule
+Source frames & 10742 & 1144 \\
+Car annotations & 73623 & 7133 \\
+Small (\(s<8\)) & 7703 (10.46\%) & 491 (6.88\%) \\
+Intermediate (\(8\leq s<16\)) & 17753 (24.11\%) & 1698 (23.80\%) \\
+Reference (\(s\geq16\)) & 48167 (65.42\%) & 4944 (69.31\%) \\
+Reference-negative frames & 918 & 97 \\
+Video-ID proxy groups & 133 & 17 \\
+Proxy groups with both extreme bins & 122 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The small-target share is 3.58 percentage points lower in validation than
+training. This composition difference motivates reporting footprint-specific
+denominators alongside aggregate recall, but does not establish a statistically
+significant distribution shift or a detector generalization effect. Conditional
+on all 1144 validation frames remaining eligible, the proposed 0.10 apparent
+FP/frame budget would permit at most 114 unmatched detections. This is an
+arithmetic constraint, not an observed detector result or a population error
+bound.
 
 \section{Limitations}
 The primary endpoint is relative to supplied annotations and can be affected by incomplete labels, annotation conventions, target occlusion, source selection and domain composition. The COCO export-grid footprint is not a physical sensor measurement. Video identifiers may not represent independent acquisitions. The proposed operating budget is not yet author-approved. A successful Tier A analysis would not identify causal optical limits, calibrated detection range, native pixel pitch effects or robot-deployment performance.
