@@ -6,6 +6,8 @@ import csv
 import hashlib
 import json
 import math
+import shutil
+import subprocess
 from pathlib import Path
 
 BINS = (
@@ -185,6 +187,38 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         f"% {split}; descriptive; UNVERIFIED INPUT; IoU 0.50; score >= {threshold:.6g}\n"
         + "\n".join(tex) + "\n", encoding="utf-8",
     )
+    # Reuse the already generated table and plots; no additional metrics.
+    results = [
+        r"\subsection{Local descriptive detector report}",
+        r"\noindent\textbf{UNVERIFIED INPUT: local working preview only.}",
+        f"Split: {split}. The supplied metric file is not independent evidence "
+        "of legal admission or model provenance. No scientific GO is inferred.",
+        r"\begin{table}[htbp]\centering",
+        r"\caption{Source-COCO-relative recall by export-grid footprint.}",
+        r"\label{tab:p01-local-footprint}",
+        r"\input{footprint.tex}",
+        r"\end{table}",
+        r"\begin{figure}[htbp]\centering",
+        r"\includegraphics[width=\linewidth]{recall.pdf}",
+        r"\caption{Recall at the validation-selected operating score.}",
+        r"\label{fig:p01-local-recall}",
+        r"\end{figure}",
+        r"\begin{figure}[htbp]\centering",
+        r"\includegraphics[width=\linewidth]{fp_per_frame.pdf}",
+        r"\caption{Apparent false positives per source frame and candidate ceiling.}",
+        r"\label{fig:p01-local-fp}",
+        r"\end{figure}",
+        "Observed operating condition: "
+        + ("met." if footprint["operating_condition_met"] else "NOT MET."),
+        "No confidence intervals are reported for unverified acquisition proxies.",
+        r"\par\noindent Metric input SHA-256: \texttt{"
+        + r"\allowbreak ".join(
+            hashlib.sha256(raw).hexdigest()[i:i + 16] for i in range(0, 64, 16)
+        ) + "}.",
+    ]
+    (output / "p01-results.tex").write_text(
+        "\n".join(results) + "\n", encoding="utf-8",
+    )
     manifest = {
         "schema_version": 1,
         "input_sha256": hashlib.sha256(raw).hexdigest(),
@@ -193,7 +227,8 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         "evidence_status": "UNVERIFIED_INPUT",
         "scientific_admission": False,
         "files_sha256": {name: sha256(output / name) for name in (
-            "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex"
+            "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex",
+            "p01-results.tex",
         )},
     }
     (output / "report_manifest.json").write_text(
@@ -202,15 +237,68 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
     return manifest
 
 
+def build_preview(output: Path) -> Path:
+    """Compile a local draft from fresh renderer output; never modify the checkout."""
+    output = output.resolve()
+    root = Path(__file__).resolve().parents[2]
+    if output.is_relative_to(root):
+        raise ValueError("Preview must stay outside the repository")
+    manifest = json.loads((output / "report_manifest.json").read_text(encoding="utf-8"))
+    required = ("footprint.tex", "p01-results.tex", "recall.svg", "fp_per_frame.svg")
+    for name in required:
+        if sha256(output / name) != manifest["files_sha256"][name]:
+            raise ValueError("Report artifact hash mismatch: " + name)
+    latex = shutil.which("pdflatex")
+    converter = shutil.which("inkscape")
+    if latex is None or converter is None:
+        raise ValueError("Local manuscript preview requires pdflatex and inkscape")
+    names = ("main.tex", "p01-preview.tex", "p01-preview.pdf", "recall.pdf",
+             "fp_per_frame.pdf", "preview_manifest.json")
+    if any((output / name).exists() for name in names):
+        raise ValueError("Preview already exists; preserve the immutable report")
+    source = root / "manuscripts/MSC-RGBT-P01/main.tex"
+    shutil.copyfile(source, output / "main.tex")
+    (output / "p01-preview.tex").write_text(
+        r"\def\P01LocalResults{1}" + "\n" + r"\input{main.tex}" + "\n",
+        encoding="utf-8",
+    )
+    for name in ("recall", "fp_per_frame"):
+        subprocess.run(
+            [converter, f"{name}.svg", f"--export-filename={name}.pdf"],
+            cwd=output, check=True, timeout=60,
+        )
+    for _ in range(2):
+        subprocess.run(
+            [latex, "-no-shell-escape", "-halt-on-error", "-interaction=nonstopmode",
+             "p01-preview.tex"],
+            cwd=output, check=True, timeout=120,
+        )
+    pdf = output / "p01-preview.pdf"
+    evidence = {
+        "schema_version": 1,
+        "evidence_status": "UNVERIFIED_INPUT",
+        "scientific_admission": False,
+        "report_manifest_sha256": sha256(output / "report_manifest.json"),
+        "files_sha256": {name: sha256(output / name) for name in names[:-1]},
+    }
+    (output / "preview_manifest.json").write_text(
+        json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+    )
+    return pdf
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metrics", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--split", choices=("validation", "holdout"), default="validation")
+    parser.add_argument("--manuscript-preview", action="store_true")
     args = parser.parse_args()
     try:
         render(args.metrics, args.output_dir, split=args.split)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+        if args.manuscript_preview:
+            build_preview(args.output_dir)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"P01 reporting FAIL: {exc}\n")
 
 
