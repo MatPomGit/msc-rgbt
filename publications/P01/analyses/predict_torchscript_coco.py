@@ -26,8 +26,8 @@ MAX_PIXELS = 4_000_000
 SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
 
-def safe_image(root: Path, name: object) -> Path:
-    """Reject absolute, traversal, symlink-escape and unsupported source paths."""
+def relative_image_name(name: object) -> str:
+    """Validate a unique COCO relative image path before filesystem access."""
     if (not isinstance(name, str) or not name or "\\" in name or "\x00" in name
             or ":" in name or len(name) > 1024):
         raise ValueError("Invalid image file_name")
@@ -35,7 +35,13 @@ def safe_image(root: Path, name: object) -> Path:
     if (relative.is_absolute() or any(part in ("", ".", "..") for part in name.split("/"))
             or relative.suffix.lower() not in SUPPORTED_SUFFIXES):
         raise ValueError("Unsafe or unsupported image file_name")
-    path = (root / name).resolve()
+    return str(relative)
+
+
+def safe_image(root: Path, name: object) -> Path:
+    """Reject absolute, traversal, symlink-escape and unsupported source paths."""
+    relative_name = relative_image_name(name)
+    path = (root / relative_name).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         raise ValueError("Missing image or path outside declared image root")
     if not 0 < path.stat().st_size <= MAX_IMAGE_BYTES:
@@ -117,6 +123,7 @@ def load_validation(annotations: Path, manifest: Path, class_name: str) -> tuple
     seen = set()
     proxy_groups = set()
     negative_groups = set()
+    seen_file_names = set()
     negative_frames = 0
     for image in images:
         if not isinstance(image, dict):
@@ -129,6 +136,10 @@ def load_validation(annotations: Path, manifest: Path, class_name: str) -> tuple
             raise ValueError("Invalid COCO ID or image dimensions")
         seen.add(image_id)
         key = f"validation:{image_id}"
+        file_name = relative_image_name(image.get("file_name"))
+        if file_name in seen_file_names:
+            raise ValueError("Duplicate validation COCO file_name")
+        seen_file_names.add(file_name)
         group_id = source_group(image)
         if expected.get(key) != group_id:
             raise ValueError("Validation group mismatch against pre-test manifest")
@@ -137,7 +148,7 @@ def load_validation(annotations: Path, manifest: Path, class_name: str) -> tuple
             negative_frames += 1
             negative_groups.add(group_id)
         records.append({
-            "id": image_id, "file_name": image.get("file_name"),
+            "id": image_id, "file_name": file_name,
             "width": width, "height": height,
         })
     if not positives.issubset(seen):
@@ -211,7 +222,8 @@ def decode_predictions(rows: np.ndarray, image_id: int, source_size: tuple[int, 
 def predict(annotations: Path, manifest: Path, image_root: Path,
             checkpoint: Path, expected_checkpoint_sha256: str, class_name: str,
             model_class_index: int, model_height: int, model_width: int,
-            channels: int, device: str, output_dir: Path) -> dict:
+            channels: int, device: str, output_dir: Path, *,
+            rights_acknowledged: bool = False) -> dict:
     """Generate source-reference-compatible predictions without holdout access."""
     root = Path(__file__).resolve().parents[3]
     output = output_dir.resolve()
@@ -223,6 +235,8 @@ def predict(annotations: Path, manifest: Path, image_root: Path,
     if (not re.fullmatch(r"[0-9a-f]{64}", expected_checkpoint_sha256)
             or digest(checkpoint) != expected_checkpoint_sha256):
         raise ValueError("Checkpoint SHA-256 mismatch")
+    if not rights_acknowledged:
+        raise ValueError("Explicit original dataset terms acknowledgment required")
     if (checkpoint.suffix.lower() != ".pt" or model_class_index < 0
             or model_height <= 0 or model_width <= 0
             or channels not in (1, 3) or device not in ("cpu", "cuda")):
@@ -280,6 +294,7 @@ def predict(annotations: Path, manifest: Path, image_root: Path,
             "split_role": "validation",
             "heldout_opened": False,
             "author_protocol_frozen_verified": False,
+            "source_rights_acknowledged_by_operator": rights_acknowledged,
             "source_rights_verified": False,
             "original_native_lwir_geometry_verified": False,
             "independent_acquisitions_verified": False,
@@ -332,6 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--channels", choices=(1, 3), type=int, default=3)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--rights-acknowledged", action="store_true")
     args = parser.parse_args(argv)
     try:
         report = predict(
@@ -339,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
             args.checkpoint, args.checkpoint_sha256, args.class_name,
             args.model_class_index, args.input_height, args.input_width,
             args.channels, args.device, args.output_dir,
+            rights_acknowledged=args.rights_acknowledged,
         )
     except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
         parser.exit(1, f"P01 offline validation inference: {type(exc).__name__}: {exc}\n")
