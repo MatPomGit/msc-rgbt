@@ -341,6 +341,9 @@ def test_results_fragment_links_existing_outputs(tmp_path):
     manifest = render(metrics, output)
     tex = (output / "p01-results.tex").read_text()
     assert r"\input{footprint.tex}" in tex
+    assert r"\input{metrics.tex}" in tex
+    assert "AP50 (all-points) & 1.0000" in (output / "metrics.tex").read_text()
+    assert manifest["files_sha256"]["metrics.tex"] == sha256(output / "metrics.tex")
     assert "{recall.pdf}" in tex and "{fp_per_frame.pdf}" in tex
     assert "UNVERIFIED INPUT" in tex
     assert manifest["files_sha256"]["p01-results.tex"] == sha256(output / "p01-results.tex")
