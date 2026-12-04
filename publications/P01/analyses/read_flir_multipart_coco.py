@@ -121,7 +121,7 @@ def find_unique_member(names: list[str], suffix: str) -> str:
     return candidates[0]
 
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
 
 def _normalise_file_name(value: object) -> str | None:
