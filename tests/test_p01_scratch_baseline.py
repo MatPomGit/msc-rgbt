@@ -38,7 +38,7 @@ def source(tmp_path):
         "images": [{"id": 7, "width": 640, "height": 512,
                     "file_name": "data/a.jpg", "video_id": "one"}],
         "annotations": [{"id": 1, "image_id": 7, "category_id": 3,
-                         "bbox": [4, 5, 8, 11]}],
+                         "bbox": [4, 5, 8, 11], "iscrowd": 0}],
     }
     validation = {
         "categories": categories,
@@ -81,6 +81,16 @@ def test_source_paths_and_box_fail_closed(tmp_path):
     payload["annotations"][0]["bbox"] = [639, 510, 2, 3]
     train.write_text(json.dumps(payload))
     with pytest.raises(ValueError, match="outside"):
+        mod.coco_records(train, role="train")
+
+
+def test_scratch_loader_rejects_missing_iscrowd(tmp_path):
+    mod = baseline()
+    train, _ = source(tmp_path)
+    payload = json.loads(train.read_text(encoding="utf-8"))
+    payload["annotations"][0].pop("iscrowd")
+    train.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="lacks explicit iscrowd"):
         mod.coco_records(train, role="train")
 
 
