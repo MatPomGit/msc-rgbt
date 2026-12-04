@@ -48,10 +48,11 @@ the original data or statistical requirements are demonstrably
 incompatible. An unfinished source admission is not cured by manual
 reannotation or by a green unit-test suite.
 
+**Historical integrity-scan disclosure (2026-12-04; factual correction, no protocol change):** an existing local preflight did not parse test annotation JSON or run detector inference, but records `full_zip_crc=PASS`. Its full-CRC implementation calls `ZipFile.testzip()`, which traverses ZIP entries to verify CRC. Any held-out members present were therefore read at byte level for integrity. The holdout is analytically unused, not literally unopened; no test annotation parsing, semantic image analysis, prediction, threshold selection or model selection was performed. Preserve closure to test outcomes until the artifact-specific prospective freeze.
+
 **Next automatic evidence:** permitted local source files -> group and
 source-GT denominator manifest -> fixed-checkpoint validation-only
-predictions and candidate FP/frame threshold -> artifact hashes. Untouched
-holdout remains closed until the actual prospective freeze. No
+predictions and candidate FP/frame threshold -> artifact hashes. No
 publisher outreach, paid tools, new human label QA or implicit manuscript
 submission is authorized.
 
