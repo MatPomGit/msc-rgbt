@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "paper_id": "MSC-RGBT-P01",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "scientific_state": "CONDITIONAL_DESIGN / UNFROZEN / G01_BLOCKED",
   "study_type": "methods",
   "research_question": "Among source-labelled LWIR car instances, how does localization-qualified detection recall vary across predefined COCO export-grid footprint strata at one validation-selected false-alert operating point?",
@@ -64,6 +64,59 @@
     "protocol_frozen": false,
     "author_decision": "CONDITIONAL_DESIGN",
     "g01": "BLOCKED",
-    "tier_b": "BLOCKED"
+    "tier_b": "BLOCKED",
+    "historical_preflight": {
+      "date": "2026-11-06",
+      "tool_version": "2.0.0",
+      "report_sha256": "277475abaca08f634c09a1268593a38a28836f15caa0810c3556fd042319bde9",
+      "archive_parts": 12,
+      "archive_bytes": 11865443849,
+      "archive_members": 46447,
+      "part_sha256_present": false,
+      "owner_hash_comparison": false,
+      "train": {
+        "frames": 10742,
+        "coco_annotations": 175040,
+        "index_annotations": 176063,
+        "index_minus_coco": 1023,
+        "car_annotations": 73623,
+        "car_size_bins": {
+          "small": 7703,
+          "intermediate": 17753,
+          "reference": 48167
+        },
+        "paired_video_id_groups": 122,
+        "qa_missing_frames": 1992,
+        "approved_nonflagged_car_negative_candidates": 831
+      },
+      "validation": {
+        "frames": 1144,
+        "coco_annotations": 16696,
+        "index_annotations": 16786,
+        "index_minus_coco": 90,
+        "car_annotations": 7133,
+        "car_size_bins": {
+          "small": 491,
+          "intermediate": 1698,
+          "reference": 4944
+        },
+        "paired_video_id_groups": 17,
+        "qa_missing_frames": 183,
+        "approved_nonflagged_car_negative_candidates": 96
+      },
+      "shared_train_validation_video_ids": 0,
+      "test_annotation_json_parsed": false,
+      "full_archive_crc": "PASS",
+      "zip_entries_traversed_for_crc": true,
+      "coco_license_entries": {
+        "train": 0,
+        "validation": 0
+      },
+      "rights_verified": false,
+      "original_sensor_grid_verified": false,
+      "exhaustive_annotation_verified": false,
+      "independent_acquisitions_verified": false,
+      "status": "OPERATOR_REPORTED_PRE_ADMISSION_ONLY"
+    }
   }
 }
