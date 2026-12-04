@@ -120,6 +120,16 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
     assert report["per_split"]["train"]["source_gt_target_annotations_total"] == 2
     assert report["per_split"]["train"]["source_gt_target_annotations_eligible"] == 2
     assert report["per_split"]["train"]["source_gt_target_annotations_excluded"] == 0
+    assert report["per_split"]["train"][
+        "source_gt_target_annotation_field_presence"
+    ] == {
+        "bbox": {"present": 2, "absent": 0},
+        "iscrowd": {"present": 0, "absent": 2},
+        "ignore": {"present": 0, "absent": 2},
+    }
+    assert report["per_split"]["train"][
+        "source_gt_target_annotation_flag_values"
+    ]["iscrowd"] == {"true": 0, "false": 0, "invalid": 0}
     assert report["per_split"]["train"]["eligible_target_bbox_width_lt_1px"] == 0
     assert report["per_split"]["train"]["eligible_target_bbox_height_lt_1px"] == 0
     assert report["target_annotation_evaluation_eligible"] is True
@@ -175,6 +185,15 @@ def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
     assert counts["source_gt_target_annotations_eligible"] == 0
     assert counts["source_gt_target_annotations_excluded"] == 1
     assert counts["source_gt_target_exclusions_by_reason"]["iscrowd"] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["iscrowd"] == {
+        "present": 1, "absent": 0,
+    }
+    assert counts["source_gt_target_annotation_flag_values"]["iscrowd"] == {
+        "true": 1, "false": 0, "invalid": 0,
+    }
+    assert counts["source_gt_target_annotation_field_presence"]["ignore"] == {
+        "present": 0, "absent": 1,
+    }
     assert counts["frames_with_only_excluded_target_annotations"] == 1
     assert counts["source_reference_negative_frames"] == 1
     assert (
@@ -324,6 +343,27 @@ def test_reassigned_groups_preserve_paired_support_counts(tmp_path):
     ]
     assert len(all_groups) == len(set(all_groups))
     assert report["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
+
+
+def test_missing_and_malformed_bbox_are_distinct_exclusions(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0].pop("bbox")
+    source["annotations"][1]["bbox"] = [0, 0, "20", 20]
+    write_json(train, source)
+    proc, output = run(tmp_path, train, validation)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 0
+    assert counts["source_gt_target_annotations_excluded"] == 2
+    assert counts["source_gt_target_exclusions_by_reason"]["missing_bbox"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["malformed_bbox"] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["bbox"] == {
+        "present": 1, "absent": 1,
+    }
 
 
 def test_off_grid_bbox_is_reported_and_cannot_create_paired_support(tmp_path):
