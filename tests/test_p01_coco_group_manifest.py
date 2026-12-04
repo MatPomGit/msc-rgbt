@@ -472,6 +472,24 @@ def test_flir_multipart_zip_audits_train_val_references_without_reading_images(t
     assert "output exists" in second.stderr.lower()
 
 
+def test_flir_multipart_zip_blocks_traversal_file_name(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["images"][1]["file_name"] = "../train-2.jpg"
+    write_json(train, source)
+    write_multipart_parts(tmp_path, train, validation)
+    output = tmp_path / "p01_evidence_traversal"
+    proc = run_multipart_reader(tmp_path, output)
+    assert proc.returncode == 0, proc.stderr
+    evidence = json.loads((output / "source_manifest.json").read_text())
+    audit = evidence["image_member_audit"]["train"]
+    assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    assert audit["invalid_coco_file_name_records"] == 1
+    assert audit["missing_coco_file_name_records"] == 0
+    assert evidence["image_bytes_read"] is False
+    assert evidence["heldout_opened"] is False
+
+
 def test_flir_multipart_zip_blocks_two_records_resolving_to_one_image(tmp_path):
     train, validation = dataset(tmp_path)
     source = json.loads(train.read_text(encoding="utf-8"))
