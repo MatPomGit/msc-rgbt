@@ -93,7 +93,10 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
     }
     assert all(len(v) == 64 for v in report["implementation_sha256"].values())
     assert report["annotation_contract"]["bbox_encoding"] == "xywh [x, y, width, height]"
-    assert report["annotation_contract"]["category_selection"] == "exact source category name; no aliases or merges"
+    assert (
+        report["annotation_contract"]["category_selection"]
+        == "exact source category name; no aliases or merges"
+    )
     assert report["per_split"]["train"]["source_annotation_counts_by_category"] == {
         "car": 2, "person": 1,
     }
@@ -158,7 +161,10 @@ def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
     assert counts["source_gt_target_exclusions_by_reason"]["iscrowd"] == 1
     assert counts["frames_with_only_excluded_target_annotations"] == 1
     assert counts["source_reference_negative_frames"] == 1
-    assert counts["source_reference_negative_frames"] + counts["source_reference_positive_frames"] == counts["frames"]
+    assert (
+        counts["source_reference_negative_frames"]
+        + counts["source_reference_positive_frames"] == counts["frames"]
+    )
     assert counts["source_gt_targets_by_footprint_bin"] == {
         "small": 0, "intermediate": 0, "reference": 0,
     }
