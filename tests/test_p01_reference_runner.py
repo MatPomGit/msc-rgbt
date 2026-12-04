@@ -365,6 +365,9 @@ def test_compile_local_preview_with_synthetic_fixture(tmp_path):
     render(metrics, output)
     pdf = build_preview(output)
     assert pdf.read_bytes().startswith(b"%PDF-")
+    assert (output / "p01-preview.tex").read_text().splitlines()[0] == (
+        r"\def\PoneLocalResults{1}"
+    )
     evidence = json.loads((output / "preview_manifest.json").read_text())
     assert evidence["scientific_admission"] is False
     assert evidence["report_manifest_sha256"] == sha256(output / "report_manifest.json")
