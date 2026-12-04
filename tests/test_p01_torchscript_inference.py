@@ -187,6 +187,46 @@ def test_source_manifest_rejects_duplicate_frame_entries(tmp_path):
         predictor.load_validation(annotations, manifest, "car")
 
 
+def test_manifest_rejects_duplicate_validation_image_paths(tmp_path):
+    annotations = tmp_path / "validation.json"
+    annotations.write_text(json.dumps({
+        "images": [
+            {"id": 1, "video_id": "g-1", "file_name": "same.jpg",
+             "width": 16, "height": 16},
+            {"id": 2, "video_id": "g-2", "file_name": "same.jpg",
+             "width": 16, "height": 16},
+        ],
+        "categories": [{"id": 3, "name": "car"}], "annotations": [],
+    }), encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    write_manifest(manifest, {
+        "status": "PROVISIONAL_VIDEO_PROXY_SPLIT",
+        "split_mode": "preserve", "selected_class": "car",
+        "heldout_opened": False,
+        "source_annotation_sha256": {"validation": predictor.digest(annotations)},
+        "validation_threshold_exposure_meets_software_floor": True,
+        "frame_manifest": [
+            {"split": "validation", "frame_id": f"validation:{i}",
+             "source_video_id": f"g-{i}"}
+            for i in (1, 2)
+        ],
+    })
+    with pytest.raises(ValueError, match="Duplicate validation COCO file_name"):
+        predictor.load_validation(annotations, manifest, "car")
+
+
+def test_prediction_requires_explicit_source_rights_acknowledgement(tmp_path):
+    checkpoint = tmp_path / "model.pt"
+    checkpoint.write_bytes(b"trusted-local-placeholder")
+    with pytest.raises(ValueError, match="terms acknowledgment"):
+        predictor.predict(
+            tmp_path / "unread-annotations.json", tmp_path / "unread-manifest.json",
+            tmp_path, checkpoint, predictor.digest(checkpoint), "car", 0,
+            16, 16, 1, "cpu", tmp_path / "result",
+        )
+    assert not (tmp_path / "result").exists()
+
+
 def test_checkpoint_hash_fails_before_optional_torch_or_image_io(tmp_path):
     checkpoint = tmp_path / "model.pt"
     checkpoint.write_bytes(b"not a checkpoint")
@@ -195,6 +235,7 @@ def test_checkpoint_hash_fails_before_optional_torch_or_image_io(tmp_path):
             tmp_path / "unread-annotations.json", tmp_path / "unread-manifest.json",
             tmp_path, checkpoint, "0" * 64, "car", 0,
             16, 16, 1, "cpu", tmp_path / "result",
+            rights_acknowledged=True,
         )
 
 
@@ -211,10 +252,14 @@ def test_torchscript_validation_integration_if_torch_is_installed(tmp_path):
     traced.save(str(checkpoint))
     image_root = tmp_path / "images"
     image_root.mkdir()
-    assert cv2.imwrite(str(image_root / "frame.png"),
-                       np.zeros((16, 16), dtype=np.uint8))
+    for i in range(200):
+        assert cv2.imwrite(
+            str(image_root / f"frame-{i}.png"),
+            np.zeros((16, 16), dtype=np.uint8),
+        )
     frames = [{
-        "id": i, "video_id": f"scene-{i // 20}", "file_name": "frame.png",
+        "id": i, "video_id": f"scene-{i // 20}",
+        "file_name": f"frame-{i}.png",
         "width": 16, "height": 16,
     } for i in range(200)]
     annotations = tmp_path / "validation.json"
@@ -239,6 +284,7 @@ def test_torchscript_validation_integration_if_torch_is_installed(tmp_path):
     report = predictor.predict(
         annotations, manifest, image_root, checkpoint,
         predictor.digest(checkpoint), "car", 0, 16, 16, 1, "cpu", output,
+        rights_acknowledged=True,
     )
     result = json.loads((output / "predictions.json").read_text(encoding="utf-8"))
     assert len(result) == 200
