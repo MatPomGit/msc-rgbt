@@ -175,11 +175,27 @@ class CarTrainDataset:
         )
 
 
-def verify_preflight(evidence_dir: Path) -> dict:
+def verify_preflight(evidence_dir: Path, parts_dir: Path) -> dict:
     source = json.loads((evidence_dir / "source_manifest.json").read_text())
     manifest = json.loads((evidence_dir / "p01_group_manifest.json").read_text())
     if source.get("image_reference_audit_status") != "PASS_ALL_COCO_FILE_NAMES_RESOLVE":
         raise ValueError("Source COCO image-member audit is blocked or missing")
+    expected_parts = source.get("parts")
+    if (not isinstance(expected_parts, list) or len(expected_parts) != 12
+            or len({row.get("filename") for row in expected_parts
+                    if isinstance(row, dict)}) != 12):
+        raise ValueError("Source archive part hash manifest is missing or malformed")
+    expected_by_name = {
+        row["filename"]: row for row in expected_parts if isinstance(row, dict)
+    }
+    actual_parts = source_parts(parts_dir)
+    if {part.name for part in actual_parts} != set(expected_by_name):
+        raise ValueError("Source archive part set differs from preflight")
+    for part in actual_parts:
+        expected = expected_by_name[part.name]
+        if (expected.get("bytes") != part.stat().st_size
+                or expected.get("sha256") != digest(part)):
+            raise ValueError(f"Source archive part SHA-256 mismatch: {part.name}")
     if (manifest.get("status") != "PROVISIONAL_VIDEO_PROXY_SPLIT"
             or manifest.get("split_mode") != "preserve"
             or manifest.get("heldout_opened") is not False
@@ -240,7 +256,7 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
     output_dir = output_dir.resolve()
     if output_dir.exists() or output_dir.is_relative_to(root):
         raise ValueError("Training output must be new and outside the repository")
-    manifest = verify_preflight(evidence_dir)
+    manifest = verify_preflight(evidence_dir, parts_dir)
     # Reuse the full, hash-bound group-isolation contract before training.
     load_validation(
         evidence_dir / "val_coco.json",
