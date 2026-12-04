@@ -74,6 +74,8 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             "annotation_counts_by_category": Counter(),
             "target_annotation_count": 0,
             "eligible_target_annotation_count": 0,
+            "eligible_target_bbox_width_lt_1px": 0,
+            "eligible_target_bbox_height_lt_1px": 0,
             "excluded_target_annotation_count": 0,
             "target_exclusions_by_reason": Counter({
                 reason: 0 for reason in EXCLUSION_REASONS
@@ -131,6 +133,8 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             continue
 
         frame["eligible_target_annotation_count"] += 1
+        frame["eligible_target_bbox_width_lt_1px"] += width < 1
+        frame["eligible_target_bbox_height_lt_1px"] += height < 1
         footprint = math.sqrt(width * height)
         name = ("small" if footprint < 8 else
                 "intermediate" if footprint < 16 else "reference")
@@ -234,6 +238,12 @@ def prepare(train: Path, validation: Path, class_name: str,
             "source_gt_target_annotations_excluded": sum(
                 f["excluded_target_annotation_count"] for f in selected
             ),
+            "eligible_target_bbox_width_lt_1px": sum(
+                f["eligible_target_bbox_width_lt_1px"] for f in selected
+            ),
+            "eligible_target_bbox_height_lt_1px": sum(
+                f["eligible_target_bbox_height_lt_1px"] for f in selected
+            ),
             "source_gt_target_exclusions_by_reason": {
                 reason: exclusions[reason] for reason in EXCLUSION_REASONS
             },
@@ -265,6 +275,8 @@ def prepare(train: Path, validation: Path, class_name: str,
                     "source_gt_target_annotations_total": 0,
                     "source_gt_target_annotations_eligible": 0,
                     "source_gt_target_annotations_excluded": 0,
+                    "eligible_target_bbox_width_lt_1px": 0,
+                    "eligible_target_bbox_height_lt_1px": 0,
                     "source_gt_target_exclusions_by_reason": {
                         reason: 0 for reason in EXCLUSION_REASONS
                     },
@@ -285,6 +297,12 @@ def prepare(train: Path, validation: Path, class_name: str,
             )
             item["source_gt_target_annotations_excluded"] += (
                 frame["excluded_target_annotation_count"]
+            )
+            item["eligible_target_bbox_width_lt_1px"] += (
+                frame["eligible_target_bbox_width_lt_1px"]
+            )
+            item["eligible_target_bbox_height_lt_1px"] += (
+                frame["eligible_target_bbox_height_lt_1px"]
             )
             for reason in EXCLUSION_REASONS:
                 item["source_gt_target_exclusions_by_reason"][reason] += (
@@ -347,6 +365,8 @@ def prepare(train: Path, validation: Path, class_name: str,
         "source_gt_target_annotations_total": f["target_annotation_count"],
         "source_gt_target_annotations_eligible": f["eligible_target_annotation_count"],
         "source_gt_target_annotations_excluded": f["excluded_target_annotation_count"],
+        "eligible_target_bbox_width_lt_1px": f["eligible_target_bbox_width_lt_1px"],
+        "eligible_target_bbox_height_lt_1px": f["eligible_target_bbox_height_lt_1px"],
         "selected_gt_bins": {name: f["bins"][name] for name in BINS},
     } for f in sorted(frames, key=lambda row: row["frame_id"])]
     manifest_sha = hashlib.sha256(
