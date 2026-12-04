@@ -65,6 +65,49 @@ def test_reject_unsafe_or_unsupported_image_paths(tmp_path, name):
         predictor.safe_image(tmp_path.resolve(), name)
 
 
+def test_validation_requires_explicit_iscrowd_for_target_annotations(tmp_path):
+    images = [{
+        "id": index, "video_id": f"g-{index // 20}",
+        "file_name": f"frame-{index}.jpg", "width": 16, "height": 16,
+    } for index in range(200)]
+    source = {
+        "images": images,
+        "categories": [{"id": 3, "name": "car"}],
+        "annotations": [{
+            "id": 1, "image_id": 0, "category_id": 3,
+            "bbox": [0, 0, 4, 4],
+        }],
+    }
+    annotations = tmp_path / "validation.json"
+    annotations.write_text(json.dumps(source), encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    frame_manifest = [{
+        "split": "validation", "frame_id": f"validation:{index}",
+        "source_video_id": f"g-{index // 20}",
+    } for index in range(200)]
+    plan = {
+        "status": "PROVISIONAL_VIDEO_PROXY_SPLIT",
+        "split_mode": "preserve", "selected_class": "car",
+        "heldout_opened": False,
+        "source_annotation_sha256": {
+            "validation": predictor.digest(annotations),
+        },
+        "validation_threshold_exposure_meets_software_floor": True,
+        "frame_manifest": frame_manifest,
+    }
+    write_manifest(manifest, plan)
+    with pytest.raises(ValueError, match="lacks explicit iscrowd"):
+        predictor.load_validation(annotations, manifest, "car")
+
+    source["annotations"][0]["iscrowd"] = 0
+    annotations.write_text(json.dumps(source), encoding="utf-8")
+    plan["source_annotation_sha256"]["validation"] = predictor.digest(annotations)
+    write_manifest(manifest, plan)
+    records, category = predictor.load_validation(annotations, manifest, "car")
+    assert len(records) == 200
+    assert category == 3
+
+
 def test_manifest_validation_rejects_unbound_or_unfrozen_sources(tmp_path):
     annotations = tmp_path / "validation.json"
     annotations.write_text(
