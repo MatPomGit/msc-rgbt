@@ -48,7 +48,7 @@ RGB comparison and cross-modal fusion are outside the current Tier A scope. Nati
 \subsection{Candidate source and rights}
 FLIR ADAS v2 is the candidate LWIR source because it provides existing object annotations and thermal imagery. The exact release, local archive identity and dataset-specific terms applicable to the local copy have not yet been authenticated. The public manufacturer portal requires registration, and the published literature states that access requires acceptance of provider terms. This does not substitute for the binding agreement and acceptance record applicable to the local archive. No real-data experiment is authorized until those records are recovered and the permitted research and publication scope is confirmed.
 
-The manufacturer currently lists 9,711 thermal still images for training and validation. A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a new 8,321/2,377/1,188 partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
+The manufacturer currently lists 9,711 thermal still images for training and validation \cite{flirportal}. A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a new 8,321/2,377/1,188 partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
 
 \subsection{Target and annotation convention}
 The candidate primary category is \texttt{car}. Category IDs and names will be taken from the exact source COCO files; no silent category aliases or merges are permitted. The preflight requires each selected target annotation to contain an explicit valid \texttt{iscrowd} flag. A missing value is not inferred to mean non-crowd. The optional \texttt{ignore} field is reported separately; supplied true or invalid values block evaluation. Missing, malformed, nonpositive and out-of-grid boxes are reported as distinct exclusions. Positive-area subpixel boxes are retained under the current candidate protocol and reported separately by width and height.
@@ -99,12 +99,14 @@ This manuscript defines a prospective source-GT-relative evaluation of LWIR car 
 The candidate dataset is distributed through the official Teledyne FLIR access portal and is subject to provider terms. The exact applicable agreement and local acceptance record have not yet been verified; no raw dataset redistribution is proposed. Analysis code and provenance contracts are maintained in \texttt{MatPomGit/msc-rgbt}. Public result artifacts will be limited to permitted, redacted summaries after the relevant evidence and author gates pass.
 
 \begin{thebibliography}{9}
-\bibitem{poster2023} Poster, M., Hu, J., \& Nasrabadi, N. M. (2023). Long-range thermal target detection in data-limited settings using restricted receptive fields. \textit{Sensors}, 23(18), 7806. \url{https://doi.org/10.3390/s23187806}.
+\bibitem{flirportal} Teledyne FLIR. (n.d.). \textit{ADAS dataset}. Retrieved December 4, 2026, from \url{https://oem.flir.com/solutions/automotive/adas-dataset-form/}.
 
-\bibitem{ying2024} Ying, X., Xiao, C., Li, R., He, X., Li, B., Cao, X., Li, Z., Wang, Y., Hu, M., Xu, Q., Lin, Z., Li, M., Zhou, S., An, W., Sheng, W., \\& Liu, L. (2024). Visible-thermal tiny object detection: A benchmark dataset and baselines. arXiv:2406.14482. \url{https://arxiv.org/abs/2406.14482}.
+\bibitem{poster2023} Poster, D., Hu, S., \& Nasrabadi, N. M. (2023). Long-range thermal target detection in data-limited settings using restricted receptive fields. \textit{Sensors}, 23(18), 7806. \url{https://doi.org/10.3390/s23187806}.
 
-\bibitem{rapt2026} RAPT-Net: Tiny-target detection in visible-thermal imagery. (2026). \textit{Remote Sensing}, 18(3), 449. \url{https://doi.org/10.3390/rs18030449}.
+\bibitem{ying2024} Ying, X., Xiao, C., Li, R., He, X., Li, B., Cao, X., Li, Z., Wang, Y., Hu, M., Xu, Q., Lin, Z., Li, M., Zhou, S., An, W., Sheng, W., \& Liu, L. (2024). Visible-thermal tiny object detection: A benchmark dataset and baselines. \textit{arXiv preprint arXiv:2406.14482}. \url{https://doi.org/10.48550/arXiv.2406.14482}.
 
-\bibitem{tclnet2026} Zhu, X., Dang, H., \& Jin, X. (2026). TCLNet: A Thermal Contrast-Aware Lightweight Network for infrared object detection. \textit{PLOS ONE}, 21(10), e0361114. \url{https://doi.org/10.1371/journal.pone.0361114}.
+\bibitem{rapt2026} Zhou, P., Guo, X., Sun, X., Sun, B., Su, S., Jiang, W., Guo, R., Dang, Z., \& Huang, S. (2026). RAPT-Net: Reliability-aware precision-preserving tolerance-enhanced network for tiny target detection in wide-area coverage aerial remote sensing. \textit{Remote Sensing}, 18(3), 449. \url{https://doi.org/10.3390/rs18030449}.
+
+\bibitem{tclnet2026} Zhu, X., Dang, H., \& Jin, X. (2026). TCLNet: A thermal contrast-aware lightweight network for infrared object detection. \textit{PLOS ONE}, 21(10), e0361114. \url{https://doi.org/10.1371/journal.pone.0361114}.
 \end{thebibliography}
 \end{document}
