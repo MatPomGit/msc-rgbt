@@ -9,7 +9,7 @@
 \usepackage{booktabs}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
 \author{Mateusz Pomianek}
-\date{Version 0.4.2 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
+\date{Version 0.4.3 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
 \maketitle
@@ -77,7 +77,7 @@ These are export-grid strata. They must not be described as native focal-plane p
 \subsection{Split, grouping and checkpoint lineage}
 Train, validation and test roles must be bound to exact annotation and archive hashes. The detector checkpoint must have a documented training-data lineage and must not have been trained on the validation or held-out groups used for its evaluation. The source \texttt{video\_id}, where present, is only a grouping proxy; it does not prove independent acquisition sessions. Missing or contradictory identifiers block a group-disjoint confirmatory split. If authentic acquisition/session identifiers cannot be verified, no acquisition-level p-value or cluster confidence interval is reported.
 
-The held-out test set remains unopened until the corresponding source, checkpoint, split, threshold and numerical analysis decisions are recorded in an artifact-specific author-approved \texttt{FROZEN} record. A code commit, editable record or green software test does not authenticate that approval.
+No test annotation JSON has been parsed for scientific analysis and no detector inference or model selection has been performed on test data. A historical local archive-integrity report records \texttt{full\_zip\_crc=PASS}; the audit implementation's full-CRC option calls \texttt{ZipFile.testzip()}, which traverses ZIP entries to verify CRC. Thus any held-out members present in the archive were read at byte level for integrity, although test annotations were not parsed and image files were not decoded for scientific analysis. The holdout is analytically unused, not literally unopened. This historical integrity scan must be disclosed; it does not authorize threshold selection, model selection or inference from test content. The test annotations remain closed until the corresponding source, checkpoint, split, threshold and numerical analysis decisions are recorded in an artifact-specific author-approved \texttt{FROZEN} record. A code commit, editable record or green software test does not authenticate that approval.
 
 \subsection{Matching and operating point}
 Predictions and reference boxes will be evaluated on the same declared image coordinate grid. Matching is same-class and one-to-one, with IoU \(\geq0.50\); deterministic score ordering resolves competing predictions. Unmatched predictions count as apparent false positives relative to the supplied labels. The false-alert denominator is all selected source-labelled frames, including reference-negative frames.
