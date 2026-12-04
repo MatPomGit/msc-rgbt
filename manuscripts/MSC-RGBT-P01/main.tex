@@ -7,15 +7,16 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
 \author{Mateusz Pomianek}
-\date{Version 0.4.4 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
+\date{Version 0.4.5 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Thermal object detectors are evaluated on targets that occupy different areas of the image, but the size of a supplied bounding box is not a direct measurement of native optical resolution. This prospective study will estimate the association between source-annotated long-wave infrared (LWIR) car footprint and localization-qualified detection recall at a validation-locked false-alert operating point. The candidate footprint proxy is \(s=\sqrt{wh}\), calculated from COCO \texttt{xywh} boxes on the declared export grid, with candidate strata below 8 pixels, from 8 to below 16 pixels, and at least 16 pixels. A fixed detector will be compared with the existing source annotations using same-class one-to-one matching at IoU \(\geq 0.50\). A confidence threshold will be selected on validation data only under a candidate ceiling of 0.10 unmatched detections per source-labelled frame; it will not be retuned on the untouched test set. The primary candidate contrast is an equally weighted acquisition-level difference in recall between the small and reference strata, but only if authentic independent acquisition identifiers and adequate paired-bin support are verified. Otherwise, results will be descriptive and relative to the supplied labels. No empirical detector results are currently available. Dataset rights, release identity, checkpoint lineage, acquisition independence and the artifact-specific protocol freeze remain outstanding. The study does not claim causal pixel effects, native optical limits, physical detection range or robot deployment performance.
+Thermal object detectors are evaluated on targets that occupy different areas of the image, but the size of a supplied bounding box is not a direct measurement of native optical resolution. This prospective study will estimate the association between source-annotated long-wave infrared (LWIR) car footprint and localization-qualified detection recall at a validation-locked false-alert operating point. The candidate footprint proxy is \(s=\sqrt{wh}\), calculated from COCO \texttt{xywh} boxes on the declared export grid, with candidate strata below 8 pixels, from 8 to below 16 pixels, and at least 16 pixels. A fixed detector will be compared with the existing source annotations using same-class one-to-one matching at IoU \(\geq 0.50\). A confidence threshold will be selected on validation data only under a candidate ceiling of 0.10 unmatched detections per source-labelled frame; it will not be retuned on the untouched test set. The primary candidate contrast is an equally weighted acquisition-level difference in recall between the small and reference strata, but only if authentic independent acquisition identifiers and adequate paired-bin support are verified. Otherwise, results will be descriptive and relative to the supplied labels. No admitted empirical detector results are currently available. Dataset rights, release identity, checkpoint lineage, acquisition independence and the artifact-specific protocol freeze remain outstanding. The study does not claim causal pixel effects, native optical limits, physical detection range or robot deployment performance.
 \end{abstract}
 
 \section{Introduction}
@@ -93,7 +94,14 @@ The reproducibility record must include source release and terms evidence, archi
 The current state is \texttt{CONDITIONAL\_DESIGN / UNFROZEN / G01 BLOCKED}. Engineering tests validate software contracts only. They do not establish dataset rights, annotation completeness, authentic acquisition independence, checkpoint lineage, native geometry or empirical detector performance.
 
 \section{Results}
-No empirical detector results are available. Results, uncertainty intervals and figures will be added only after lawful data admission, execution of the documented validation workflow, an artifact-specific author-approved protocol freeze and any required independent methodological review. Simulated tests and code CI are not experimental findings.
+No admitted empirical detector results are currently available. Scientific
+results require lawful data admission, execution of the documented workflow,
+an artifact-specific author-approved protocol freeze where applicable and
+independent methodological review. Simulated tests and code CI are not
+experimental findings.
+\ifdefined\P01LocalResults
+  \input{p01-results.tex}
+\fi
 
 \subsection{Historical source-composition feasibility}
 The operator-reported annotation census of 21 November 2026 (repository issue
