@@ -118,6 +118,12 @@ TorchVision Faster R-CNN/MobileNetV3 with \`weights=None\` and
 optimization reads **only** source \`images_thermal_train\`, using the
 existing SHA-256-bound preflight. The source thermal images are loaded
 read-only from the original 12 ZIP pieces; no 11 GB archive reassembly.
+Before optimization, the training entrypoint requires a successful
+train/validation COCO-to-ZIP image-reference audit and rechecks every
+multipart archive part against the exact SHA-256 and byte count recorded
+by the preflight. Training provenance retains the source-manifest hash
+and all 12 part hashes; a changed archive or old preflight without the
+image audit is rejected.
 The resulting TorchScript model emits the existing adapter's single-class
 post-NMS \`[N,6]\` format with class index 0, and only then does the
 **existing** \`predict_torchscript_coco.py\` evaluate the original validation
@@ -193,7 +199,7 @@ run a **single validation-only command** with the actual paths and
 previously recorded checkpoint digest:
 
 ```bash
-python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference" --rights-acknowledged"
+python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference" --rights-acknowledged
 ```
 
 The directory, checkpoint, model class index, model input shape and
