@@ -27,7 +27,7 @@ def sources(tmp_path, *, leaked=False, short_validation=False):
     ]
     labels = [{"id": 1, "name": "car"}, {"id": 2, "name": "person"}]
     gt = {"images": images, "categories": labels, "annotations": [
-        {"image_id": 0, "category_id": 1, "bbox": [0, 0, 4, 4]},
+        {"image_id": 0, "category_id": 1, "bbox": [0, 0, 4, 4], "iscrowd": 0},
     ]}
     pred = [{"image_id": 0, "category_id": 1,
              "bbox": [0, 0, 4, 4], "score": 0.9}]
@@ -35,8 +35,8 @@ def sources(tmp_path, *, leaked=False, short_validation=False):
     test_gt = {"images": [
         {"id": 400, "extra_info": {"video_id": test_group}},
     ], "categories": labels, "annotations": [
-        {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4]},
-        {"image_id": 400, "category_id": 1, "bbox": [100, 0, 20, 20]},
+        {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4], "iscrowd": 0},
+        {"image_id": 400, "category_id": 1, "bbox": [100, 0, 20, 20], "iscrowd": 0},
     ]}
     test_pred = [
         {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4], "score": 0.9},
@@ -128,6 +128,15 @@ def test_adapter_rejects_unknown_predictions(tmp_path):
     write_json(paths[1], bad)
     with pytest.raises(ValueError, match="unknown image_id"):
         runner.evaluate_reference(*paths, "car")
+
+
+def test_missing_iscrowd_is_not_silently_treated_as_non_crowd(tmp_path):
+    val_gt, val_pred, _, _ = sources(tmp_path)
+    annotations = json.loads(val_gt.read_text(encoding="utf-8"))
+    annotations["annotations"][0].pop("iscrowd")
+    write_json(val_gt, annotations)
+    with pytest.raises(ValueError, match="lacks explicit iscrowd"):
+        runner.load_coco(val_gt, val_pred, "car")
 
 
 def test_crowd_gt_is_not_silently_treated_as_ordinary_target(tmp_path):
