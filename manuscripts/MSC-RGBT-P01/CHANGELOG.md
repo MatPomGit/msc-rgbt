@@ -13,3 +13,8 @@ Replaced the stale native-physical RGB/LWIR framing with the current prospective
 ## 2026-12-04: related-work and novelty correction (0.4.1)
 
 Added You et al. (2022) as a thermal-detection precedent for FPPI and size-specific AP; expanded the RGBT-Tiny/RAPT-Net comparison to identify prior scale-specific target bins; corrected the RGBT-Tiny author list against the arXiv record. Reframed P01 as a potentially incremental, FLIR ADAS v2-specific source-GT-relative benchmark, not a new metric or scale-binning method. No scientific state, protocol freeze, data admission or empirical result changed.
+
+
+## 2026-12-04: official FLIR format boundary (0.4.2)
+
+Added the current Teledyne FLIR public specifications for total annotations, still/video counts, Tau 2 model geometry and available TIFF/JPEG representations. Clarified that the implemented P01 baseline consumes only 8-bit grayscale JPEG/PNG and that provider-level specifications do not authenticate the local archive or coordinate transform. No data admission, rights decision, physical claim or empirical result changed.
