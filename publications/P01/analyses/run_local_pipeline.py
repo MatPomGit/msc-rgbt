@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ANALYSES = Path(__file__).resolve().parent
-REPO = "MatPomGit/arc-rgbt"
+REPO = "MatPomGit/msc-rgbt"
 PARTS = tuple(f"FLIR_ADAS_v2.zip.{i:02d}" for i in range(12))
 
 
@@ -124,7 +124,9 @@ def validate_public_summary(record: object) -> None:
         "independent_acquisitions_verified", "checkpoint_sha256",
         "train_annotation_sha256", "validation_annotation_sha256",
         "split_manifest_sha256", "validation_predictions_sha256",
-        "source_part_sha256", "training", "validation", "limitations",
+        "source_part_sha256", "source_manifest_sha256",
+        "source_image_reference_audit_status", "rights_acknowledged_by_operator",
+        "training", "validation", "limitations",
     }
     record = fields(record, top)
     if (record["schema_version"] != 1
@@ -134,7 +136,10 @@ def validate_public_summary(record: object) -> None:
                 "heldout_opened", "test_tuned", "physical_sensor_limit_claim",
                 "rights_verified_independently", "native_optics_verified",
                 "independent_acquisitions_verified",
-            ))):
+            ))
+            or record["rights_acknowledged_by_operator"] is not True
+            or record["source_image_reference_audit_status"]
+            != "PASS_ALL_COCO_FILE_NAMES_RESOLVE"):
         raise ValueError("No eligible validation-only evidence for public upload")
     date = record["generated_utc"]
     if not isinstance(date, str) or len(date) > 40:
@@ -147,7 +152,7 @@ def validate_public_summary(record: object) -> None:
         raise ValueError("Evidence timestamp must be in UTC")
     for key in ("checkpoint_sha256", "train_annotation_sha256",
                 "validation_annotation_sha256", "split_manifest_sha256",
-                "validation_predictions_sha256"):
+                "validation_predictions_sha256", "source_manifest_sha256"):
         if not digest(record[key]):
             raise ValueError(f"Invalid {key}")
     source = fields(record["source_part_sha256"], set(PARTS))
@@ -373,6 +378,13 @@ def main(argv: list[str] | None = None) -> int:
             "split_manifest_sha256": provenance["input_preflight_manifest_sha256"],
             "validation_predictions_sha256": provenance["validation_predictions_sha256"],
             "source_part_sha256": {p["filename"]: p["sha256"] for p in source["parts"]},
+            "source_manifest_sha256": provenance["input_source_manifest_sha256"],
+            "source_image_reference_audit_status": provenance[
+                "source_image_reference_audit_status"
+            ],
+            "rights_acknowledged_by_operator": provenance[
+                "source_rights_acknowledged_by_operator"
+            ],
             "training": {
                 "model": provenance["model"], "seed": provenance["seed"],
                 "epochs": provenance["epochs"], "batch_size": provenance["batch_size"],
