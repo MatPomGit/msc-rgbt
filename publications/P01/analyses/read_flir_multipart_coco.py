@@ -125,13 +125,15 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 
 
 def _normalise_file_name(value: object) -> str | None:
-    if not isinstance(value, str) or not value.strip():
+    if (not isinstance(value, str) or not value.strip()
+            or "\\" in value or "\x00" in value
+            or ":" in value or len(value) > 1024):
         return None
-    path = PurePosixPath(value.replace("\\", "/"))
-    if path.is_absolute() or any(part == ".." for part in path.parts):
+    if value.startswith("/") or any(
+        part in ("", ".", "..") for part in value.split("/")
+    ):
         return None
-    parts = [part for part in path.parts if part not in ("", ".")]
-    return "/".join(parts) if parts else None
+    return value
 
 
 def audit_image_members(
