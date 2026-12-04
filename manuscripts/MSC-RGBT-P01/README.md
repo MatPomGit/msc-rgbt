@@ -1,9 +1,9 @@
-# MSC-RGBT-P01: Rozdzielczość źródłowa i fizyczne granice detekcji RGB/LWIR
+# MSC-RGBT-P01: Źródłowo anotowany footprint LWIR i recall detekcji
 
-Native sampling density and object footprint impose physical limits on detector recall that should not be confused with interpolation or exported annotation grids.
+**Tytuł roboczy EN:** *Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point*.
 
-**Status naukowy:** planowany manuskrypt (`PLANNED`). **Tytuł angielski:** *Source-Resolution and Physical Limits of RGB and Long-Wave Infrared Object Detection*.
+**Wersja:** 0.4.1, 2026-12-04. **Status naukowy:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. Dokument opisuje prospektywny projekt Tier A względem istniejących etykiet COCO. Nie jest zamrożoną prerejestracją ani raportem empirycznym.
 
-[Źródło roboczego manuskryptu LaTeX](main.tex) zawiera tytuł, streszczenie, pytanie badawcze, plan metodologiczny, wynik główny i granice interpretacji. [Wersjonowane źródło zakresu badania](https://github.com/MatPomGit/arc-rgbt/blob/caafa30c7c7421a2e4b14d70871015d7f6bd273e/publications/P01/protocol/README.md) pozostaje źródłem szczegółowych założeń i protokołu.
+[Źródło roboczego manuskryptu LaTeX](main.tex) zawiera aktualny zakres Tier A, ograniczenia i bibliografię. [Opis badania](study.md), [metadane](paper.json) i [historia zmian](CHANGELOG.md) są zsynchronizowane z tym zakresem. Kanoniczny protokół i decyzja autora pozostają w [P01 protocol](../../publications/P01/protocol/README.md) w tym repozytorium.
 
-Przypisanie do katalogu programu nie zmienia statusu zatwierdzenia ani nie stanowi potwierdzenia wykonania badań.
+**Granica interpretacji:** ani FPPI, ani stratyfikacja według rozmiaru nie są deklarowane jako nowe metryki. RAPT-Net i wcześniejsze prace termiczne stosują już analogiczne miary. Rozmiar bbox jest mierzony na zadeklarowanej siatce eksportu COCO, a nie na zweryfikowanej natywnej płaszczyźnie sensora. Tier B, czyli fizyczne ograniczenia optyczne, pozostaje zablokowany. Prawa do lokalnego wydania FLIR ADAS v2, identyfikacja akwizycji i zamrożenie konkretnego artefaktu pozostają nierozstrzygnięte. Nie przedstawiono wyników detekcji, dostępu do holdoutu ani zgody na zgłoszenie publikacji.
