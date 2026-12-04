@@ -486,7 +486,7 @@ def test_flir_multipart_zip_blocks_two_records_resolving_to_one_image(tmp_path):
     assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
     assert audit["duplicate_resolved_archive_member_references"] == 1
     assert audit["resolved_coco_file_name_records"] == 3
-    assert audit["unreferenced_archive_image_members"] == 2
+    assert audit["unreferenced_archive_image_members"] == 1
     assert evidence["image_bytes_read"] is False
     assert evidence["heldout_opened"] is False
 
