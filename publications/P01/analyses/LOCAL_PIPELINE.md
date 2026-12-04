@@ -71,8 +71,7 @@ GitHub authentication has expired, or branch rules reject the operation,
 retry is attempted after subsequent runs and through option 8. This is
 eventual delivery, not a promise of an impossible offline push. Telemetry
 never creates PRs or silently merges anything. The global **4 active PR**
-limit applies to actual code and scientific-result PRs; there is no
-one-active-PR-per-repository restriction.
+limit applies portfolio-wide, and the current repository execution plan also permits only **one active PR in this repository at a time**.
 
 The console displays a 25-character percentage bar during **training
 minibatches**, with ETA computed from actual batches processed. ETA is an
@@ -152,9 +151,11 @@ Publication updates the existing controller-authorised `p01-validation-results`
 PR and stops without changing the branch if no such PR is open. The shared
 portfolio controller alone may create a new results PR after checking the global
 limit of four active PRs. Publishing never automatically merges, uploads images,
-uploads weights or grants scientific GO. Only a bounded, sanitised `summary.json`
-is put into `publications/P01/results/runs/`; the full GT, predictions,
-checkpoint, loss traces and run artifacts remain local.
+uploads weights or grants scientific GO. The bounded, sanitised `summary.json`
+records the source-manifest SHA-256, successful train/validation image-member
+audit status and the operator's rights acknowledgement, while keeping
+`rights_verified_independently=false`. The full GT, predictions, checkpoint,
+loss traces and run artifacts remain local.
 
 ### Optional first-time source acquisition
 
@@ -209,3 +210,55 @@ it is not called a successful run or published as a result. Only a small SHA-add
 the optional scientific-results PR. Diagnostics use direct Git commits on
 `research-telemetry`. No external emails, expenses, or publisher submissions
 occur.
+
+
+### Automatic local performance reporting
+
+After a successful validation candidate, the existing pipeline invokes
+`arc_rgbt.p01_reporting` on its immutable `validation_metrics.json`.
+It reuses the existing footprint and AP implementations. The new
+`report/` directory contains `metrics.csv`, `footprint.csv`,
+`recall.svg`, `fp_per_frame.svg`, `footprint.tex` and `report_manifest.json` (input, implementation and
+output SHA-256). Empty footprint bins have undefined recall, not zero.
+The vector plot labels source COCO footprint, denominators, score and
+IoU, apparent FP/frame and operating-condition status. A second vector
+figure compares the observed FP/frame with its candidate ceiling. The
+LaTeX table body can be included after verifying the evidence status. No confidence
+intervals are invented for unverified video-ID proxies. Outputs are local,
+descriptive, labelled unverified input and never automatically published.
+
+To regenerate a report without inference, training or threshold selection:
+
+```bash
+python -m arc_rgbt.p01_reporting --metrics /path/to/validation_metrics.json --output-dir /path/to/new_report
+```
+
+Only new directories outside the checkout are accepted. Existing reports
+from before this metric-schema extension may lack the required footprint/AP
+fields; do not reconstruct them from partial summaries. An explicit
+`--split holdout` renders only an already produced compatible held-out
+metric report with its author-freeze binding; it never opens source test
+images or annotations and does not authorize held-out evaluation.
+
+
+### LaTeX manuscript linkage
+
+The report renderer also writes `metrics.tex` and `p01-results.tex`, a fixed Results fragment
+that includes `metrics.tex`, `footprint.tex` and the two figures. Both tables
+use the same rows as the existing CSV exports. The canonical
+`manuscripts/MSC-RGBT-P01/main.tex` remains a prospective draft without
+automatic inclusion of files from the checkout. For a local working preview,
+run the existing pipeline with `--manuscript-preview`, or build from an
+already computed metric file (no retraining):
+
+```bash
+python -m arc_rgbt.p01_reporting --metrics /path/to/validation_metrics.json --output-dir /path/to/new_report --manuscript-preview
+```
+
+The optional preview requires `pdflatex`, its manuscript packages, and
+`inkscape` on PATH. It converts the existing SVGs to PDF, copies the canonical
+LaTeX source into the report directory, and compiles `p01-preview.pdf` with
+shell escape disabled. The preview and source/figure hashes are recorded in
+`preview_manifest.json`. Without the option, normal reporting does not require
+LaTeX or Inkscape. All output remains outside Git; the preview is explicitly
+labelled UNVERIFIED INPUT and is not a submission-ready empirical manuscript.

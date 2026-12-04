@@ -63,6 +63,9 @@ def valid_public_record() -> dict:
         "split_manifest_sha256": "d" * 64,
         "validation_predictions_sha256": "e" * 64,
         "source_part_sha256": {name: "f" * 64 for name in MODULE.PARTS},
+        "source_manifest_sha256": "1" * 64,
+        "source_image_reference_audit_status": "PASS_ALL_COCO_FILE_NAMES_RESOLVE",
+        "rights_acknowledged_by_operator": True,
         "training": {
             "model": "scratch_torchvision_frcnn_mobilenetv3_single_car",
             "seed": 20261121, "epochs": 1, "batch_size": 2,
@@ -109,6 +112,11 @@ def test_validation_only_publication_schema_accepts_clean_fixture() -> None:
     ("validation", {"validation": {"threshold_candidate": {"hidden": "/home/private"}}}),
     ("limitations", {"limitations": ["/home/private"]}),
     ("source_part_sha256", {"source_part_sha256": {"unexpected": "x" * 64}}),
+    ("source_manifest_sha256", {"source_manifest_sha256": "not-a-sha"}),
+    ("source_image_reference_audit_status", {
+        "source_image_reference_audit_status": "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    }),
+    ("rights_acknowledged_by_operator", {"rights_acknowledged_by_operator": False}),
     ("status", {"status": "BLOCKED_VALIDATION_NO_OPERATING_POINT"}),
 ])
 def test_publication_schema_rejects_nested_tampering(field: str, contaminated: dict) -> None:

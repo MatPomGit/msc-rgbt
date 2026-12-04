@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ANALYSES = Path(__file__).resolve().parent
-REPO = "MatPomGit/arc-rgbt"
+REPO = "MatPomGit/msc-rgbt"
 PARTS = tuple(f"FLIR_ADAS_v2.zip.{i:02d}" for i in range(12))
 
 
@@ -124,7 +124,9 @@ def validate_public_summary(record: object) -> None:
         "independent_acquisitions_verified", "checkpoint_sha256",
         "train_annotation_sha256", "validation_annotation_sha256",
         "split_manifest_sha256", "validation_predictions_sha256",
-        "source_part_sha256", "training", "validation", "limitations",
+        "source_part_sha256", "source_manifest_sha256",
+        "source_image_reference_audit_status", "rights_acknowledged_by_operator",
+        "training", "validation", "limitations",
     }
     record = fields(record, top)
     if (record["schema_version"] != 1
@@ -134,7 +136,10 @@ def validate_public_summary(record: object) -> None:
                 "heldout_opened", "test_tuned", "physical_sensor_limit_claim",
                 "rights_verified_independently", "native_optics_verified",
                 "independent_acquisitions_verified",
-            ))):
+            ))
+            or record["rights_acknowledged_by_operator"] is not True
+            or record["source_image_reference_audit_status"]
+            != "PASS_ALL_COCO_FILE_NAMES_RESOLVE"):
         raise ValueError("No eligible validation-only evidence for public upload")
     date = record["generated_utc"]
     if not isinstance(date, str) or len(date) > 40:
@@ -147,7 +152,7 @@ def validate_public_summary(record: object) -> None:
         raise ValueError("Evidence timestamp must be in UTC")
     for key in ("checkpoint_sha256", "train_annotation_sha256",
                 "validation_annotation_sha256", "split_manifest_sha256",
-                "validation_predictions_sha256"):
+                "validation_predictions_sha256", "source_manifest_sha256"):
         if not digest(record[key]):
             raise ValueError(f"Invalid {key}")
     source = fields(record["source_part_sha256"], set(PARTS))
@@ -275,12 +280,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--manuscript-preview", action="store_true",
+                        help="Also compile a local, unverified LaTeX preview")
     parser.add_argument("--acquire-only", action="store_true",
                         help="Acquire and hash-check source parts; do not train")
     parser.add_argument("--publish-summary", type=Path,
                         help="Publish a completed local summary without retraining")
     args = parser.parse_args(argv)
     if args.acquire_only:
+        if args.manuscript_preview:
+            parser.error("--manuscript-preview requires a validation run")
         if not args.parts_dir or not args.download_manifest or args.work_dir or args.publish:
             parser.error("--acquire-only requires --parts-dir and --download-manifest only")
         parts = args.parts_dir.expanduser().resolve()
@@ -293,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "SOURCE_PARTS_VERIFIED", "count": len(PARTS)}))
         return 0
     if args.publish_summary is not None:
+        if args.manuscript_preview:
+            parser.error("--manuscript-preview requires a validation run")
         if args.publish or args.download_manifest or args.rights_acknowledged:
             parser.error("--publish-summary must be used by itself")
         summary = args.publish_summary.expanduser().resolve()
@@ -373,6 +384,13 @@ def main(argv: list[str] | None = None) -> int:
             "split_manifest_sha256": provenance["input_preflight_manifest_sha256"],
             "validation_predictions_sha256": provenance["validation_predictions_sha256"],
             "source_part_sha256": {p["filename"]: p["sha256"] for p in source["parts"]},
+            "source_manifest_sha256": provenance["input_source_manifest_sha256"],
+            "source_image_reference_audit_status": provenance[
+                "source_image_reference_audit_status"
+            ],
+            "rights_acknowledged_by_operator": provenance[
+                "source_rights_acknowledged_by_operator"
+            ],
             "training": {
                 "model": provenance["model"], "seed": provenance["seed"],
                 "epochs": provenance["epochs"], "batch_size": provenance["batch_size"],
@@ -398,6 +416,13 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"status": summary["status"], "summary": str(summary_path),
                               "published": False}))
             return 2
+        stage("render_validation_report")
+        command([
+            sys.executable, "-m", "arc_rgbt.p01_reporting",
+            "--metrics", str(work / "validation_metrics.json"),
+            "--output-dir", str(work / "report"),
+            *(["--manuscript-preview"] if args.manuscript_preview else []),
+        ])
         if args.publish:
             stage("publish_results")
             publish(summary_path)

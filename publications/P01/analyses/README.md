@@ -8,9 +8,25 @@ them as one read-only, seekable ZIP. It extracts **only train and validation
 COCO JSON**, never images or held-out annotations, and calls the existing
 `build_coco_group_manifest.py` on these files. It does not create a second
 11 GB archive, download source files or modify the original parts.
+The scratch-training path requires this image-member audit to
+return `PASS_ALL_COCO_FILE_NAMES_RESOLVE`; older preflight directories that
+lack the audit are rejected before training. The validation-only TorchScript
+adapter independently rejects duplicate validation `file_name` values and
+requires the explicit rights acknowledgement described below.
+
+The reader also inspects only the ZIP central-directory paths under the
+train/validation thermal `data/` directories and resolves each COCO
+`file_name` against supported JPEG/PNG members only (the current P01
+baseline does not ingest raw TIFF). It reports actual image-member counts,
+invalid/missing/ambiguous/duplicate references (including path traversal)
+and unreferenced members without
+opening image bytes. It never reads test COCO or image contents. A mismatch
+is recorded as `BLOCKED_IMAGE_REFERENCE_MISMATCH`, not silently repaired.
+
 The output directory must be new and outside Git; it contains per-part
-SHA-256, annotation SHA-256 and the pre-test group/denominator manifest.
-Archive-size and checksum matching do not establish research-use rights.
+SHA-256, annotation SHA-256, the image-member reference audit and the
+pre-test group/denominator manifest. Archive-size and checksum matching do
+not establish research-use rights.
 
 On Fedora, after the repository includes this script:
 
@@ -19,9 +35,11 @@ python publications/P01/analyses/read_flir_multipart_coco.py --parts-dir "$HOME/
 ```
 
 The script does **not** change shell options and does not close an interactive
-terminal on failure. If archive member names differ, it lists matching
-COCO candidates and stops without opening any holdout member. A successful
-metadata run can still return `BLOCKED_MISSING_OR_NONCANONICAL_GROUPS`,
+terminal on failure. If the expected COCO archive members differ, it lists
+matching candidates and stops. Missing or ambiguous train/validation image
+references are retained in the source manifest as a BLOCKED status. A
+successful image-reference audit can still return
+`BLOCKED_MISSING_OR_NONCANONICAL_GROUPS`,
 `BLOCKED_SOURCE_GROUP_OVERLAP` or other non-admission states. Source
 `video_id` values are not verified independent acquisitions. The command
 never grants G01, test access, a model freeze, inference or physical Tier B.
@@ -58,13 +76,37 @@ groups; **never apply the proposal to a model trained on those frames**.
 No held-out data are read or partitioned by this pre-test tool.
 
 The preflight requires each COCO image to declare positive integer
-`width` and `height`, and every selected car bounding box to be finite,
-positive-area and entirely inside that **declared export grid** (edge-touching
-is allowed). Invalid or missing geometry **fails closed without writing a
-manifest**, rather than counting an impossible box toward paired-bin support.
-This verifies metadata consistency, not physical/native image dimensions.
-The current preflight has no per-reason exclusion report: such an accounting
-is reserved for a separately frozen downstream analysis contract.
+`width` and `height`. It records the exact source category map and raw
+annotation counts by category, without aliases or silent class merges.
+For the selected `car` class, the manifest reports total, eligible and
+excluded annotation counts, plus per-reason counts for `iscrowd`,
+`ignore`, missing boxes, malformed boxes, nonpositive boxes, out-of-grid
+boxes and invalid flag values. It also reports whether the `bbox`,
+`iscrowd` and `ignore` fields are present or absent, and the true/false/
+invalid counts for each supplied flag. Every selected target annotation must
+carry an explicit valid `iscrowd` flag; its absence is a blocking exclusion,
+not an inferred non-crowd label. `ignore` is optional in this source
+contract; when supplied, true or invalid values block evaluation. Its
+absence is reported as absent, not as an explicit false. The declared COCO box encoding is
+`[x, y, width, height]`; footprint bins use finite positive boxes wholly
+inside the declared export grid (edge-touching is allowed). Eligible
+positive-area boxes narrower than one pixel or shorter than one pixel are
+reported separately but remain in the current P01 denominators and bins.
+This preserves the protocol's raw COCO geometry and avoids silently importing
+a clipping/drop rule from a different detector-conversion pipeline.
+
+Excluded target records are not silently discarded or recoded as negative
+frames. Their source-positive frames remain positive in the raw exposure
+denominator, while excluded boxes do not contribute to footprint bins.
+Any target exclusion changes the manifest to
+`BLOCKED_TARGET_ANNOTATION_CONVENTION` and prevents detector evaluation
+until a prospective source-compatible handling rule is approved. The
+manifest also gives per-frame and per-video-proxy totals and exclusions.
+A zero-exclusion report establishes only consistency of the supplied COCO
+records under these checks, not annotation completeness or physical/native
+image dimensions. Candidate detection matching remains same-class,
+one-to-one IoU 0.50 in the existing evaluator; the protocol is still
+UNFROZEN.
 
 Missing/noncanonical group IDs, too few groups and preserved cross-split
 overlap produce explicit BLOCKED states, not scientific PASS. Output is
@@ -72,7 +114,7 @@ local-only and never overwrites existing evidence. `video_id` remains
 an **unverified acquisition proxy**, and release rights, original LWIR
 geometry, detector training independence, empirical G01 and author
 protocol freeze remain unverified. No additional manual annotation or
-dataset QA is required.
+standalone dataset QA is required.
 
 ## Local scratch LWIR detector and validation-only baseline (#58)
 
@@ -84,6 +126,12 @@ TorchVision Faster R-CNN/MobileNetV3 with \`weights=None\` and
 optimization reads **only** source \`images_thermal_train\`, using the
 existing SHA-256-bound preflight. The source thermal images are loaded
 read-only from the original 12 ZIP pieces; no 11 GB archive reassembly.
+Before optimization, the training entrypoint requires a successful
+train/validation COCO-to-ZIP image-reference audit and rechecks every
+multipart archive part against the exact SHA-256 and byte count recorded
+by the preflight. Training provenance retains the source-manifest hash
+and all 12 part hashes; a changed archive or old preflight without the
+image audit is rejected.
 The resulting TorchScript model emits the existing adapter's single-class
 post-NMS \`[N,6]\` format with class index 0, and only then does the
 **existing** \`predict_torchscript_coco.py\` evaluate the original validation
@@ -132,6 +180,12 @@ alone does not establish adequate exposure. Metadata flags for true acquisition 
 native-grid optics, source rights and checkpoint training independence
 remain explicitly **false/unverified**.
 
+The standalone predictor also requires `--rights-acknowledged`.
+This records the operator's explicit assertion that the applicable
+dataset-use terms have been reviewed and permit this validation inference;
+it is **not** independent licence verification. The provenance report
+records the acknowledgement while keeping `source_rights_verified=false`.
+
 The model must be **already exported to a trusted TorchScript `.pt`**
 with **post-NMS** output tensor `[N,6]` or `[1,N,6]` per image, with
 columns `x1,y1,x2,y2,score,class_index`. Coordinates refer to a
@@ -153,7 +207,7 @@ run a **single validation-only command** with the actual paths and
 previously recorded checkpoint digest:
 
 ```bash
-python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference"
+python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference" --rights-acknowledged
 ```
 
 The directory, checkpoint, model class index, model input shape and
