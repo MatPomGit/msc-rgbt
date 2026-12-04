@@ -93,18 +93,18 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         writer.writerow(["bin", "tp", "targets", "recall"])
         writer.writerows((key, tp, n, recall) for key, _, tp, n, recall in rows)
     metric_rows = [
-    ("split", split), ("evidence_status", "UNVERIFIED_INPUT"),
-    ("operating_condition_met", footprint["operating_condition_met"]),
-    ("threshold", threshold), ("iou", ap["iou_threshold"]),
-    ("frames", ap["frames"]), ("targets", counts["reference_targets"]),
-    ("tp", ap["tp"]), ("fp", ap["fp"]), ("fn", ap["fn"]),
-    ("recall", ap["recall_at_operating_score"]),
-    ("precision", ap["precision_at_operating_score"]),
-    ("AP50_all_points", ap["per_class_ap"].get("car")),
-    ("apparent_fp_per_frame", ap["fp_per_frame"]),
-    ("video_proxy_groups", footprint["groups_total"]),
-    ("paired_video_proxy_groups", footprint["groups_with_both_bins"]),
-    ("uncertainty", "SUPPRESSED_UNVERIFIED_GROUP_INDEPENDENCE"),
+        ("split", split), ("evidence_status", "UNVERIFIED_INPUT"),
+        ("operating_condition_met", footprint["operating_condition_met"]),
+        ("threshold", threshold), ("iou", ap["iou_threshold"]),
+        ("frames", ap["frames"]), ("targets", counts["reference_targets"]),
+        ("tp", ap["tp"]), ("fp", ap["fp"]), ("fn", ap["fn"]),
+        ("recall", ap["recall_at_operating_score"]),
+        ("precision", ap["precision_at_operating_score"]),
+        ("AP50_all_points", ap["per_class_ap"].get("car")),
+        ("apparent_fp_per_frame", ap["fp_per_frame"]),
+        ("video_proxy_groups", footprint["groups_total"]),
+        ("paired_video_proxy_groups", footprint["groups_with_both_bins"]),
+        ("uncertainty", "SUPPRESSED_UNVERIFIED_GROUP_INDEPENDENCE"),
     ]
     with (output / "metrics.csv").open("x", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
