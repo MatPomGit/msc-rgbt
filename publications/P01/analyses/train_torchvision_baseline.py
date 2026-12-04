@@ -178,6 +178,8 @@ class CarTrainDataset:
 def verify_preflight(evidence_dir: Path) -> dict:
     source = json.loads((evidence_dir / "source_manifest.json").read_text())
     manifest = json.loads((evidence_dir / "p01_group_manifest.json").read_text())
+    if source.get("image_reference_audit_status") != "PASS_ALL_COCO_FILE_NAMES_RESOLVE":
+        raise ValueError("Source COCO image-member audit is blocked or missing")
     if (manifest.get("status") != "PROVISIONAL_VIDEO_PROXY_SPLIT"
             or manifest.get("split_mode") != "preserve"
             or manifest.get("heldout_opened") is not False
@@ -336,6 +338,7 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
         evidence_dir / "val_coco.json", evidence_dir / "p01_group_manifest.json",
         val_root, checkpoint, checkpoint_sha, "car", 0,
         512, 640, 3, device, output_dir / "validation_predictions",
+        rights_acknowledged=rights_acknowledged,
     )
     candidate, _ = validation_candidate(
         evidence_dir / "val_coco.json",
