@@ -106,6 +106,12 @@ def test_verify_preflight_requires_successful_zip_image_audit(tmp_path):
             "validation": {"sha256": val_sha},
         },
         "image_reference_audit_status": "BLOCKED_IMAGE_REFERENCE_MISMATCH",
+        "image_member_audit": {
+            "train": {"status": "BLOCKED_IMAGE_REFERENCE_MISMATCH"},
+            "validation": {"status": "PASS_ALL_COCO_FILE_NAMES_RESOLVE"},
+        },
+        "image_bytes_read": False,
+        "heldout_opened": False,
     }
     group_manifest = {
         "status": "PROVISIONAL_VIDEO_PROXY_SPLIT",
@@ -125,6 +131,10 @@ def test_verify_preflight_requires_successful_zip_image_audit(tmp_path):
     source_manifest["image_reference_audit_status"] = (
         "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
     )
+    source_manifest["image_member_audit"] = {
+        "train": {"status": "PASS_ALL_COCO_FILE_NAMES_RESOLVE"},
+        "validation": {"status": "PASS_ALL_COCO_FILE_NAMES_RESOLVE"},
+    }
     (evidence / "source_manifest.json").write_text(json.dumps(source_manifest))
     assert mod.verify_preflight(evidence, tmp_path) == group_manifest
 
