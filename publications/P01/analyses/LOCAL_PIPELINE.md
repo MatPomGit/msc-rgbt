@@ -218,10 +218,12 @@ After a successful validation candidate, the existing pipeline invokes
 `arc_rgbt.p01_reporting` on its immutable `validation_metrics.json`.
 It reuses the existing footprint and AP implementations. The new
 `report/` directory contains `metrics.csv`, `footprint.csv`,
-`recall.svg` and `report_manifest.json` (input, implementation and
+`recall.svg`, `fp_per_frame.svg`, `footprint.tex` and `report_manifest.json` (input, implementation and
 output SHA-256). Empty footprint bins have undefined recall, not zero.
 The vector plot labels source COCO footprint, denominators, score and
-IoU, apparent FP/frame and operating-condition status. No confidence
+IoU, apparent FP/frame and operating-condition status. A second vector
+figure compares the observed FP/frame with its candidate ceiling. The
+LaTeX table body can be included after verifying the evidence status. No confidence
 intervals are invented for unverified video-ID proxies. Outputs are local,
 descriptive, labelled unverified input and never automatically published.
 
