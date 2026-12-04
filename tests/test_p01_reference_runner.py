@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from arc_rgbt.p01_metrics import native_footprint_recall
+from arc_rgbt.p01_reporting import render, sha256
 
 SCRIPT = Path(__file__).resolve().parents[1] / "publications/P01/analyses/run_coco_reference.py"
 SPEC = importlib.util.spec_from_file_location("run_coco_reference", SCRIPT)
@@ -278,3 +279,35 @@ def test_cli_synthetic_frozen_record_binds_inputs_and_remains_descriptive(tmp_pa
     assert result["author_freeze_record_sha256"] == runner.digest(frozen)
     assert result["author_freeze_record_self_declared"] is True
     assert result["frozen_protocol_checkpoint_split_hashes_verified"] is True
+
+
+def test_render_existing_metrics_without_retraining(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    manifest = render(metrics, output)
+    assert manifest["input_sha256"] == sha256(metrics)
+    assert manifest["scientific_admission"] is False
+    assert manifest["evidence_status"] == "UNVERIFIED_INPUT"
+    assert (output / "footprint.csv").read_text().splitlines() == [
+        "bin,tp,targets,recall", "small,1,1,1.0", "intermediate,0,0,", "reference,0,0,"
+    ]
+    assert "AP50_all_points,1.0" in (output / "metrics.csv").read_text()
+    svg = (output / "recall.svg").read_text()
+    assert "N/A (0/0)" in svg and "UNVERIFIED INPUT" in svg
+    assert all(sha256(output / name) == digest
+               for name, digest in manifest["files_sha256"].items())
+    with pytest.raises(ValueError, match="new report directory"):
+        render(metrics, output)
+    with pytest.raises(ValueError, match="holdout report"):
+        render(metrics, tmp_path / "heldout", split="holdout")
+
+
+def test_render_blocked_validation_has_no_figures(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path, short_validation=True)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "blocked.json", report)
+    with pytest.raises(ValueError, match="compatible P01"):
+        render(metrics, tmp_path / "report")
+    assert not (tmp_path / "report").exists()
