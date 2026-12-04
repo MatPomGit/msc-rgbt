@@ -17,7 +17,7 @@ requires the explicit rights acknowledgement described below.
 The reader also inspects only the ZIP central-directory paths under the
 train/validation thermal `data/` directories and resolves each COCO
 `file_name` against those members. It reports actual image-member counts,
-missing/ambiguous/duplicate references and unreferenced members without
+invalid/missing/ambiguous/duplicate references (including path traversal) and\nunreferenced members without
 opening image bytes. It never reads test COCO or image contents. A mismatch
 is recorded as `BLOCKED_IMAGE_REFERENCE_MISMATCH`, not silently repaired.
 
