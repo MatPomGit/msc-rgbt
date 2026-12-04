@@ -19,9 +19,19 @@ def dataset(tmp_path, *, duplicate_group=False, missing_group=False, ignored=Fal
     categories = [{"id": 3, "name": "car"}, {"id": 1, "name": "person"}]
     train = {
         "images": [
-            {"id": 1, "file_name": "data/train-1.jpg", "video_id": "video-A", "width": 640, "height": 512},
-            {"id": 2, "file_name": "data/train-2.jpg", "video_id": "video-A", "width": 640, "height": 512},
-            {"id": 3, "file_name": "data/train-3.jpg", "extra_info": {"video_id": "video-B"}, "width": 640, "height": 512},
+            {
+                "id": 1, "file_name": "data/train-1.jpg", "video_id": "video-A",
+                "width": 640, "height": 512,
+            },
+            {
+                "id": 2, "file_name": "data/train-2.jpg", "video_id": "video-A",
+                "width": 640, "height": 512,
+            },
+            {
+                "id": 3, "file_name": "data/train-3.jpg",
+                "extra_info": {"video_id": "video-B"},
+                "width": 640, "height": 512,
+            },
         ],
         "categories": categories,
         "annotations": [
@@ -35,7 +45,10 @@ def dataset(tmp_path, *, duplicate_group=False, missing_group=False, ignored=Fal
             {"id": 10, "file_name": "data/val-1.jpg",
              "video_id": "video-A" if duplicate_group else "video-C",
              "width": 640, "height": 512},
-            {"id": 11, "file_name": "data/val-2.jpg", "video_id": "video-D", "width": 640, "height": 512},
+            {
+                "id": 11, "file_name": "data/val-2.jpg", "video_id": "video-D",
+                "width": 640, "height": 512,
+            },
         ],
         "categories": categories,
         "annotations": [
@@ -468,6 +481,9 @@ def test_flir_multipart_zip_blocks_missing_coco_image_member(tmp_path):
     assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
     assert evidence["image_member_audit"]["train"]["missing_coco_file_name_records"] == 1
     assert evidence["image_member_audit"]["train"]["resolved_coco_file_name_records"] == 2
-    assert evidence["image_member_audit"]["validation"]["status"] == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    assert (
+        evidence["image_member_audit"]["validation"]["status"]
+        == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    )
     assert evidence["image_bytes_read"] is False
     assert evidence["heldout_opened"] is False
