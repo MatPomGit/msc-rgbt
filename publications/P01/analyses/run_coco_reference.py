@@ -86,9 +86,21 @@ def load_coco(
         if image_id not in frames:
             raise ValueError("Orphan COCO ground truth")
         if item["category_id"] == category_id:
-            # Do not silently score unsupported crowd/ignore annotations.
-            if item.get("iscrowd", 0) or item.get("ignore", 0):
-                raise ValueError("Selected source crowd/ignore GT needs a frozen policy")
+            # Do not silently infer an absent crowd flag to mean non-crowd.
+            for flag in ("iscrowd", "ignore"):
+                if flag not in item:
+                    if flag == "iscrowd":
+                        raise ValueError(
+                            "Selected source annotation lacks explicit iscrowd flag"
+                        )
+                    continue
+                value = item[flag]
+                if type(value) not in (int, bool) or value not in (0, 1, False, True):
+                    raise ValueError(f"Selected source {flag} flag is invalid")
+                if value:
+                    raise ValueError(
+                        "Selected source crowd/ignore GT needs a frozen policy"
+                    )
             frames[image_id]["ground_truth"].append({
                 "label": selected_class, "bbox": item["bbox"],
             })
