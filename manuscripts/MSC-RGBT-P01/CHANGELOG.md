@@ -27,3 +27,7 @@ Recorded the existing 2026-11-06 operator preflight as non-admission feasibility
 ## 2026-12-04: 0.4.4
 
 Integrated historical operator-reported source-composition counts and derived footprint percentages into the LaTeX draft. Explicitly distinguished historical feasibility from the current eligible denominator and detector results. Recorded the conditional integer FP budget. No new archive or test access.
+
+## 2026-12-04: 0.4.5
+
+Added opt-in local Results linkage to the existing renderer's table and vector figures. The canonical manuscript compiles without results; local previews retain the unverified/descriptive label and do not change the scientific state.
