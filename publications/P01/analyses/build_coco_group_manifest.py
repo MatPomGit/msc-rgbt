@@ -86,9 +86,10 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
         if (not isinstance(ann, dict)
                 or type(ann.get("image_id")) is not int
                 or ann["image_id"] not in frames
-                or type(ann.get("category_id")) is not int
-                or ann["category_id"] not in category_map):
-            raise ValueError("Malformed, unmapped or orphan annotation")
+                or type(ann.get("category_id")) is not int):
+            raise ValueError("Malformed or orphan annotation")
+        if ann["category_id"] not in category_map:
+            raise ValueError("Annotation references unknown source category")
         annotation_id = ann.get("id")
         if type(annotation_id) is not int or annotation_id in seen_annotation_ids:
             raise ValueError("Missing, invalid or repeated COCO annotation ID")
