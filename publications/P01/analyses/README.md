@@ -58,13 +58,27 @@ groups; **never apply the proposal to a model trained on those frames**.
 No held-out data are read or partitioned by this pre-test tool.
 
 The preflight requires each COCO image to declare positive integer
-`width` and `height`, and every selected car bounding box to be finite,
-positive-area and entirely inside that **declared export grid** (edge-touching
-is allowed). Invalid or missing geometry **fails closed without writing a
-manifest**, rather than counting an impossible box toward paired-bin support.
-This verifies metadata consistency, not physical/native image dimensions.
-The current preflight has no per-reason exclusion report: such an accounting
-is reserved for a separately frozen downstream analysis contract.
+`width` and `height`. It records the exact source category map and raw
+annotation counts by category, without aliases or silent class merges.
+For the selected `car` class, the manifest reports total, eligible and
+excluded annotation counts, plus per-reason counts for `iscrowd`,
+`ignore`, malformed/missing boxes, nonpositive boxes, out-of-grid boxes
+and invalid flag values. The declared COCO box encoding is
+`[x, y, width, height]`; footprint bins use finite positive boxes wholly
+inside the declared export grid (edge-touching is allowed).
+
+Excluded target records are not silently discarded or recoded as negative
+frames. Their source-positive frames remain positive in the raw exposure
+denominator, while excluded boxes do not contribute to footprint bins.
+Any target exclusion changes the manifest to
+`BLOCKED_TARGET_ANNOTATION_CONVENTION` and prevents detector evaluation
+until a prospective source-compatible handling rule is approved. The
+manifest also gives per-frame and per-video-proxy totals and exclusions.
+A zero-exclusion report establishes only consistency of the supplied COCO
+records under these checks, not annotation completeness or physical/native
+image dimensions. Candidate detection matching remains same-class,
+one-to-one IoU 0.50 in the existing evaluator; the protocol is still
+UNFROZEN.
 
 Missing/noncanonical group IDs, too few groups and preserved cross-split
 overlap produce explicit BLOCKED states, not scientific PASS. Output is
@@ -72,7 +86,7 @@ local-only and never overwrites existing evidence. `video_id` remains
 an **unverified acquisition proxy**, and release rights, original LWIR
 geometry, detector training independence, empirical G01 and author
 protocol freeze remain unverified. No additional manual annotation or
-dataset QA is required.
+standalone dataset QA is required.
 
 ## Local scratch LWIR detector and validation-only baseline (#58)
 
