@@ -280,12 +280,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--manuscript-preview", action="store_true",
+                        help="Also compile a local, unverified LaTeX preview")
     parser.add_argument("--acquire-only", action="store_true",
                         help="Acquire and hash-check source parts; do not train")
     parser.add_argument("--publish-summary", type=Path,
                         help="Publish a completed local summary without retraining")
     args = parser.parse_args(argv)
     if args.acquire_only:
+        if args.manuscript_preview:
+            parser.error("--manuscript-preview requires a validation run")
         if not args.parts_dir or not args.download_manifest or args.work_dir or args.publish:
             parser.error("--acquire-only requires --parts-dir and --download-manifest only")
         parts = args.parts_dir.expanduser().resolve()
@@ -298,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "SOURCE_PARTS_VERIFIED", "count": len(PARTS)}))
         return 0
     if args.publish_summary is not None:
+        if args.manuscript_preview:
+            parser.error("--manuscript-preview requires a validation run")
         if args.publish or args.download_manifest or args.rights_acknowledged:
             parser.error("--publish-summary must be used by itself")
         summary = args.publish_summary.expanduser().resolve()
@@ -415,6 +421,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.executable, "-m", "arc_rgbt.p01_reporting",
             "--metrics", str(work / "validation_metrics.json"),
             "--output-dir", str(work / "report"),
+            *(["--manuscript-preview"] if args.manuscript_preview else []),
         ])
         if args.publish:
             stage("publish_results")
