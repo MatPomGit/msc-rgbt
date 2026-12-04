@@ -313,3 +313,20 @@ def test_render_blocked_validation_has_no_figures(tmp_path):
     with pytest.raises(ValueError, match="compatible P01"):
         render(metrics, tmp_path / "report")
     assert not (tmp_path / "report").exists()
+
+
+def test_render_holdout_over_budget_is_not_a_pass(tmp_path):
+    paths = sources(tmp_path)
+    pred = json.loads(paths[3].read_text())
+    pred.append({"image_id": 400, "category_id": 1,
+                 "bbox": [200, 200, 8, 8], "score": 0.9})
+    write_json(paths[3], pred)
+    result = runner.evaluate_reference(
+        *paths, "car", freeze_record=frozen_synthetic_record(tmp_path, paths),
+    )
+    metrics = write_json(tmp_path / "synthetic-holdout.json", result)
+    output = tmp_path / "holdout-report"
+    manifest = render(metrics, output, split="holdout")
+    assert manifest["split"] == "holdout"
+    assert "operating_condition_met,False" in (output / "metrics.csv").read_text()
+    assert "apparent_fp_per_frame,1.0" in (output / "metrics.csv").read_text()
