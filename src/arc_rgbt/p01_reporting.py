@@ -5,6 +5,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 
 BINS = (
@@ -52,6 +53,18 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
             or footprint["candidate_percentile_ci_95"] is not None
             or ap["operating_score"] != threshold or ap["iou_threshold"] != 0.5):
         raise ValueError("Incompatible P01 descriptive metric contract")
+
+    for value in (ap["tp"], ap["fp"], ap["fn"], ap["frames"],
+                  counts["reference_targets"], counts["images"]):
+        if type(value) is not int or value < 0:
+            raise ValueError("Invalid metric count")
+    for value in (threshold, footprint["candidate_fp_ceiling"], ap["fp_per_frame"]):
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            raise ValueError("Invalid numeric operating point")
+    if (ap["frames"] == 0 or threshold > 1
+            or ap["fp_per_frame"] != ap["fp"] / ap["frames"]
+            or type(footprint["operating_condition_met"]) is not bool):
+        raise ValueError("Invalid operating-point report")
 
     rows = []
     for key, label in BINS:
