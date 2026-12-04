@@ -19,7 +19,8 @@ from run_coco_reference import digest, source_group
 MAX_COCO_BYTES = 256 * 1024 * 1024
 BINS = ("small", "intermediate", "reference")
 EXCLUSION_REASONS = (
-    "iscrowd", "ignore", "invalid_iscrowd_flag", "invalid_ignore_flag",
+    "iscrowd", "ignore", "missing_iscrowd_flag",
+    "invalid_iscrowd_flag", "invalid_ignore_flag",
     "missing_bbox", "malformed_bbox", "nonpositive_bbox", "outside_export_grid",
 )
 
@@ -116,6 +117,8 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             frame["target_annotation_field_presence"][field] += field in ann
         for flag in ("iscrowd", "ignore"):
             if flag not in ann:
+                if flag == "iscrowd":
+                    reasons.append("missing_iscrowd_flag")
                 continue
             value = ann[flag]
             if type(value) not in (int, bool) or value not in (0, 1, False, True):
@@ -466,8 +469,9 @@ def prepare(train: Path, validation: Path, class_name: str,
                 "finite numeric values; positive area; fully within declared grid"
             ),
             "crowd_ignore_handling": (
-                "present true/invalid flags are counted and block evaluation; "
-                "omitted fields are reported, not certified complete"
+                "iscrowd must be explicitly present and valid; true/invalid "
+                "iscrowd or ignore flags block evaluation; absent optional "
+                "ignore is reported as absent, not as an explicit false"
             ),
             "candidate_detection_matching": (
                 "same-class one-to-one IoU >= 0.50 in run_coco_reference.py; "
