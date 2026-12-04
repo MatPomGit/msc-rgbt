@@ -243,8 +243,9 @@ images or annotations and does not authorize held-out evaluation.
 
 ### LaTeX manuscript linkage
 
-The report renderer also writes `p01-results.tex`, a fixed Results fragment
-that includes `footprint.tex` and the two figures. The canonical
+The report renderer also writes `metrics.tex` and `p01-results.tex`, a fixed Results fragment
+that includes `metrics.tex`, `footprint.tex` and the two figures. Both tables
+use the same rows as the existing CSV exports. The canonical
 `manuscripts/MSC-RGBT-P01/main.tex` remains a prospective draft without
 automatic inclusion of files from the checkout. For a local working preview,
 run the existing pipeline with `--manuscript-preview`, or build from an
