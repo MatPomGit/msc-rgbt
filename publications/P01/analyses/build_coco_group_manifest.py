@@ -371,9 +371,17 @@ def prepare(train: Path, validation: Path, class_name: str,
             "category_selection": "exact source category name; no aliases or merges",
             "bbox_encoding": "xywh [x, y, width, height]",
             "bbox_coordinate_space": "declared COCO image width/height; source export grid",
-            "bbox_eligibility": "finite numeric values; positive area; fully within declared grid",
-            "crowd_ignore_handling": "count and exclude from footprint bins; block evaluation; never recode as reference-negative",
-            "candidate_detection_matching": "same-class one-to-one IoU >= 0.50 in run_coco_reference.py; protocol remains UNFROZEN",
+            "bbox_eligibility": (
+                "finite numeric values; positive area; fully within declared grid"
+            ),
+            "crowd_ignore_handling": (
+                "count and exclude from footprint bins; block evaluation; "
+                "never recode as reference-negative"
+            ),
+            "candidate_detection_matching": (
+                "same-class one-to-one IoU >= 0.50 in run_coco_reference.py; "
+                "protocol remains UNFROZEN"
+            ),
         },
         "target_annotation_convention_status": (
             "BLOCKED_TARGET_ANNOTATION_CONVENTION" if target_excluded
@@ -407,7 +415,10 @@ def prepare(train: Path, validation: Path, class_name: str,
             "Video IDs and archive names are not independently verified acquisitions.",
             "Only train and validation source annotation files were opened.",
             "A proposed reassignment is not safe for an already trained checkpoint.",
-            "Target crowd/ignore or invalid boxes are counted by reason, excluded from footprint bins and block detector evaluation.",
+            (
+                "Target crowd/ignore or invalid boxes are counted by reason, "
+                "excluded from footprint bins and block detector evaluation."
+            ),
             "Frames containing excluded target annotations are not recoded as reference-negative.",
             "No lawful-use, native-optics or scientific G01 approval is implied.",
         ],
