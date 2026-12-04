@@ -8,9 +8,17 @@ them as one read-only, seekable ZIP. It extracts **only train and validation
 COCO JSON**, never images or held-out annotations, and calls the existing
 `build_coco_group_manifest.py` on these files. It does not create a second
 11 GB archive, download source files or modify the original parts.
+The reader also inspects only the ZIP central-directory paths under the
+train/validation thermal `data/` directories and resolves each COCO
+`file_name` against those members. It reports actual image-member counts,
+missing/ambiguous/duplicate references and unreferenced members without
+opening image bytes. It never reads test COCO or image contents. A mismatch
+is recorded as `BLOCKED_IMAGE_REFERENCE_MISMATCH`, not silently repaired.
+
 The output directory must be new and outside Git; it contains per-part
-SHA-256, annotation SHA-256 and the pre-test group/denominator manifest.
-Archive-size and checksum matching do not establish research-use rights.
+SHA-256, annotation SHA-256, the image-member reference audit and the
+pre-test group/denominator manifest. Archive-size and checksum matching do
+not establish research-use rights.
 
 On Fedora, after the repository includes this script:
 
@@ -19,9 +27,11 @@ python publications/P01/analyses/read_flir_multipart_coco.py --parts-dir "$HOME/
 ```
 
 The script does **not** change shell options and does not close an interactive
-terminal on failure. If archive member names differ, it lists matching
-COCO candidates and stops without opening any holdout member. A successful
-metadata run can still return `BLOCKED_MISSING_OR_NONCANONICAL_GROUPS`,
+terminal on failure. If the expected COCO archive members differ, it lists
+matching candidates and stops. Missing or ambiguous train/validation image
+references are retained in the source manifest as a BLOCKED status. A
+successful image-reference audit can still return
+`BLOCKED_MISSING_OR_NONCANONICAL_GROUPS`,
 `BLOCKED_SOURCE_GROUP_OVERLAP` or other non-admission states. Source
 `video_id` values are not verified independent acquisitions. The command
 never grants G01, test access, a model freeze, inference or physical Tier B.
