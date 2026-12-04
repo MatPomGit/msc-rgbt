@@ -106,6 +106,9 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
     assert report["per_split"]["train"]["source_gt_target_annotations_total"] == 2
     assert report["per_split"]["train"]["source_gt_target_annotations_eligible"] == 2
     assert report["per_split"]["train"]["source_gt_target_annotations_excluded"] == 0
+    assert report["per_split"]["train"]["source_gt_target_annotations_excluded"] == 0
+    assert report["per_split"]["train"]["eligible_target_bbox_width_lt_1px"] == 0
+    assert report["per_split"]["train"]["eligible_target_bbox_height_lt_1px"] == 0
     assert report["target_annotation_evaluation_eligible"] is True
 
 
@@ -168,6 +171,24 @@ def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
     assert counts["source_gt_targets_by_footprint_bin"] == {
         "small": 0, "intermediate": 0, "reference": 0,
     }
+
+
+def test_positive_subpixel_box_is_reported_but_not_excluded(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0]["bbox"] = [0, 0, 0.5, 4]
+    write_json(train, source)
+    proc, output = run(tmp_path, train, validation)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 2
+    assert counts["source_gt_target_annotations_excluded"] == 0
+    assert counts["eligible_target_bbox_width_lt_1px"] == 1
+    assert counts["eligible_target_bbox_height_lt_1px"] == 0
+    assert counts["source_gt_targets_by_footprint_bin"]["small"] == 1
 
 
 def test_evidence_files_are_immutable(tmp_path):
