@@ -20,7 +20,7 @@ MAX_COCO_BYTES = 256 * 1024 * 1024
 BINS = ("small", "intermediate", "reference")
 EXCLUSION_REASONS = (
     "iscrowd", "ignore", "invalid_iscrowd_flag", "invalid_ignore_flag",
-    "missing_or_malformed_bbox", "nonpositive_bbox", "outside_export_grid",
+    "missing_bbox", "malformed_bbox", "nonpositive_bbox", "outside_export_grid",
 )
 
 
@@ -80,6 +80,13 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             "target_exclusions_by_reason": Counter({
                 reason: 0 for reason in EXCLUSION_REASONS
             }),
+            "target_annotation_field_presence": Counter({
+                field: 0 for field in ("bbox", "iscrowd", "ignore")
+            }),
+            "target_annotation_flag_values": {
+                flag: Counter({"true": 0, "false": 0, "invalid": 0})
+                for flag in ("iscrowd", "ignore")
+            },
             "bins": Counter(),
         }
 
@@ -105,18 +112,28 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
 
         frame["target_annotation_count"] += 1
         reasons = []
+        for field in ("bbox", "iscrowd", "ignore"):
+            frame["target_annotation_field_presence"][field] += field in ann
         for flag in ("iscrowd", "ignore"):
-            value = ann.get(flag, 0)
+            if flag not in ann:
+                continue
+            value = ann[flag]
             if type(value) not in (int, bool) or value not in (0, 1, False, True):
                 reasons.append(f"invalid_{flag}_flag")
+                frame["target_annotation_flag_values"][flag]["invalid"] += 1
             elif value:
                 reasons.append(flag)
+                frame["target_annotation_flag_values"][flag]["true"] += 1
+            else:
+                frame["target_annotation_flag_values"][flag]["false"] += 1
 
         bbox = ann.get("bbox")
-        if (not isinstance(bbox, list) or len(bbox) != 4
-                or any(type(value) not in (int, float) or not math.isfinite(value)
-                       for value in bbox)):
-            reasons.append("missing_or_malformed_bbox")
+        if "bbox" not in ann:
+            reasons.append("missing_bbox")
+        elif (not isinstance(bbox, list) or len(bbox) != 4
+              or any(type(value) not in (int, float) or not math.isfinite(value)
+                     for value in bbox)):
+            reasons.append("malformed_bbox")
         else:
             x, y, width, height = bbox
             if width <= 0 or height <= 0:
@@ -198,9 +215,21 @@ def prepare(train: Path, validation: Path, class_name: str,
         ]
         category_counts = Counter()
         exclusions = Counter({reason: 0 for reason in EXCLUSION_REASONS})
+        field_presence = Counter({
+            field: 0 for field in ("bbox", "iscrowd", "ignore")
+        })
+        flag_values = {
+            flag: Counter({"true": 0, "false": 0, "invalid": 0})
+            for flag in ("iscrowd", "ignore")
+        }
         for frame in selected:
             category_counts.update(frame["annotation_counts_by_category"])
             exclusions.update(frame["target_exclusions_by_reason"])
+            field_presence.update(frame["target_annotation_field_presence"])
+            for flag in ("iscrowd", "ignore"):
+                flag_values[flag].update(
+                    frame["target_annotation_flag_values"][flag]
+                )
         per_split[name] = {
             "frames": len(selected),
             "source_reference_negative_frames": sum(
@@ -247,6 +276,17 @@ def prepare(train: Path, validation: Path, class_name: str,
             "source_gt_target_exclusions_by_reason": {
                 reason: exclusions[reason] for reason in EXCLUSION_REASONS
             },
+            "source_gt_target_annotation_field_presence": {
+                field: {
+                    "present": field_presence[field],
+                    "absent": per_split[name]["source_gt_target_annotations_total"]
+                    - field_presence[field],
+                }
+                for field in ("bbox", "iscrowd", "ignore")
+            },
+            "source_gt_target_annotation_flag_values": {
+                flag: dict(flag_values[flag]) for flag in ("iscrowd", "ignore")
+            },
             "source_gt_targets_by_footprint_bin": {
                 bin_name: sum(f["bins"][bin_name] for f in selected)
                 for bin_name in BINS
@@ -280,6 +320,14 @@ def prepare(train: Path, validation: Path, class_name: str,
                     "source_gt_target_exclusions_by_reason": {
                         reason: 0 for reason in EXCLUSION_REASONS
                     },
+                    "source_gt_target_annotation_field_presence": {
+                        field: {"present": 0, "absent": 0}
+                        for field in ("bbox", "iscrowd", "ignore")
+                    },
+                    "source_gt_target_annotation_flag_values": {
+                        flag: {"true": 0, "false": 0, "invalid": 0}
+                        for flag in ("iscrowd", "ignore")
+                    },
                     "source_gt_targets_by_footprint_bin": {
                         bin_name: 0 for bin_name in BINS
                     },
@@ -308,6 +356,21 @@ def prepare(train: Path, validation: Path, class_name: str,
                 item["source_gt_target_exclusions_by_reason"][reason] += (
                     frame["target_exclusions_by_reason"][reason]
                 )
+            for field in ("bbox", "iscrowd", "ignore"):
+                item["source_gt_target_annotation_field_presence"][field][
+                    "present"
+                ] += frame["target_annotation_field_presence"][field]
+                item["source_gt_target_annotation_field_presence"][field][
+                    "absent"
+                ] += (
+                    frame["target_annotation_count"]
+                    - frame["target_annotation_field_presence"][field]
+                )
+            for flag in ("iscrowd", "ignore"):
+                for value in ("true", "false", "invalid"):
+                    item["source_gt_target_annotation_flag_values"][flag][value] += (
+                        frame["target_annotation_flag_values"][flag][value]
+                    )
             for bin_name in BINS:
                 item["source_gt_targets_by_footprint_bin"][bin_name] += (
                     frame["bins"][bin_name]
@@ -365,6 +428,13 @@ def prepare(train: Path, validation: Path, class_name: str,
         "source_gt_target_annotations_total": f["target_annotation_count"],
         "source_gt_target_annotations_eligible": f["eligible_target_annotation_count"],
         "source_gt_target_annotations_excluded": f["excluded_target_annotation_count"],
+        "source_gt_target_annotation_field_presence": dict(
+            f["target_annotation_field_presence"]
+        ),
+        "source_gt_target_annotation_flag_values": {
+            flag: dict(f["target_annotation_flag_values"][flag])
+            for flag in ("iscrowd", "ignore")
+        },
         "eligible_target_bbox_width_lt_1px": f["eligible_target_bbox_width_lt_1px"],
         "eligible_target_bbox_height_lt_1px": f["eligible_target_bbox_height_lt_1px"],
         "selected_gt_bins": {name: f["bins"][name] for name in BINS},
@@ -395,8 +465,8 @@ def prepare(train: Path, validation: Path, class_name: str,
                 "finite numeric values; positive area; fully within declared grid"
             ),
             "crowd_ignore_handling": (
-                "count and exclude from footprint bins; block evaluation; "
-                "never recode as reference-negative"
+                "present true/invalid flags are counted and block evaluation; "
+                "omitted fields are reported, not certified complete"
             ),
             "candidate_detection_matching": (
                 "same-class one-to-one IoU >= 0.50 in run_coco_reference.py; "
