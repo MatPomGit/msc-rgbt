@@ -84,6 +84,45 @@ def test_source_paths_and_box_fail_closed(tmp_path):
         mod.coco_records(train, role="train")
 
 
+def test_verify_preflight_requires_successful_zip_image_audit(tmp_path):
+    mod = baseline()
+    train, val = source(tmp_path)
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    train_copy = evidence / "train_coco.json"
+    val_copy = evidence / "val_coco.json"
+    train_copy.write_bytes(train.read_bytes())
+    val_copy.write_bytes(val.read_bytes())
+    train_sha, val_sha = mod.digest(train_copy), mod.digest(val_copy)
+    source_manifest = {
+        "source_annotations": {
+            "train": {"sha256": train_sha},
+            "validation": {"sha256": val_sha},
+        },
+        "image_reference_audit_status": "BLOCKED_IMAGE_REFERENCE_MISMATCH",
+    }
+    group_manifest = {
+        "status": "PROVISIONAL_VIDEO_PROXY_SPLIT",
+        "split_mode": "preserve",
+        "heldout_opened": False,
+        "validation_threshold_exposure_meets_software_floor": True,
+        "selected_class": "car",
+        "source_annotation_sha256": {
+            "train": train_sha, "validation": val_sha,
+        },
+    }
+    (evidence / "source_manifest.json").write_text(json.dumps(source_manifest))
+    (evidence / "p01_group_manifest.json").write_text(json.dumps(group_manifest))
+    with pytest.raises(ValueError, match="image-member audit"):
+        mod.verify_preflight(evidence)
+
+    source_manifest["image_reference_audit_status"] = (
+        "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    )
+    (evidence / "source_manifest.json").write_text(json.dumps(source_manifest))
+    assert mod.verify_preflight(evidence) == group_manifest
+
+
 def test_training_cannot_bypass_rights_acknowledgement(tmp_path):
     mod = baseline()
     with pytest.raises(ValueError, match="terms acknowledgment"):
