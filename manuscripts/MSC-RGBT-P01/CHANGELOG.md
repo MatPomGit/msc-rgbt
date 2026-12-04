@@ -18,3 +18,8 @@ Added You et al. (2022) as a thermal-detection precedent for FPPI and size-speci
 ## 2026-12-04: official FLIR format boundary (0.4.2)
 
 Added the current Teledyne FLIR public specifications for total annotations, still/video counts, Tau 2 model geometry and available TIFF/JPEG representations. Clarified that the implemented P01 baseline consumes only 8-bit grayscale JPEG/PNG and that provider-level specifications do not authenticate the local archive or coordinate transform. No data admission, rights decision, physical claim or empirical result changed.
+
+
+## 2026-12-04: historical preflight and holdout-access correction (0.4.3)
+
+Recorded the existing 2026-11-06 operator preflight as non-admission feasibility evidence, including its missing owner-hash, rights and acquisition verification. Disclosed that the historical full ZIP CRC pass used `ZipFile.testzip()` and traversed archive entries, so the holdout is analytically unused but not literally byte-level unopened. No test annotations were parsed and no detector inference was performed. No scientific state or data admission changed.
