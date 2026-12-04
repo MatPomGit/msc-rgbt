@@ -1,51 +1,68 @@
-# Local prospective summary of main.tex and novelty matrix, source 753819cea967985c765ce66849d87cd8d737e194.
-# External canonical protocol, conditional freezes and approvals remain authoritative; local summary is not frozen.
-# Null = not safely extracted; no numerical assumptions were added.
 {
   "schema_version": 1,
   "paper_id": "MSC-RGBT-P01",
+  "version": "0.4.1",
+  "scientific_state": "CONDITIONAL_DESIGN / UNFROZEN / G01_BLOCKED",
   "study_type": "methods",
-  "research_question": "Native sampling density and object footprint impose physical limits on detector recall that should not be confused with interpolation or exported annotation grids. How does source-native object footprint relate to held-out detection recall and false alerts for RGB and LWIR sensors?",
+  "research_question": "Among source-labelled LWIR car instances, how does localization-qualified detection recall vary across predefined COCO export-grid footprint strata at one validation-selected false-alert operating point?",
   "hypotheses": [
     {
       "id": "H1",
-      "statement": "At a fixed false-positive-per-frame ceiling, independently labelled vehicle detection recall decreases with smaller verified native object footprints in a predeclared source-size range.",
-      "status": "proposed"
+      "statement": "At the locked operating point, mean acquisition-level recall is lower in the small than in the reference footprint stratum, if authentic independent acquisitions and adequate paired-bin support are verified.",
+      "status": "candidate_conditional"
     },
     {
       "id": "H2",
-      "statement": "As a separate, optional post-Tier-A extension only, the footprint-recall relationship may differ between independently verified RGB and LWIR sensor configurations; this is not included in the current conditional Tier A freeze.",
-      "status": "proposed"
+      "statement": "An RGB-versus-LWIR comparison is outside the current Tier A scope and requires separate sensor evidence and author approval.",
+      "status": "out_of_scope"
     },
     {
       "id": "H3",
-      "statement": "Incorrectly treating exported-grid bounding-box size as native footprint materially changes the inferred resolution-to-recall association compared with the verified native mapping.",
-      "status": "proposed"
+      "statement": "Native optical or causal resolution claims require independently verified native-grid, optical and coordinate-transform evidence.",
+      "status": "blocked_tier_b"
     }
   ],
   "design": {
-    "type": "Evaluate fixed detector checkpoints on lawfully obtained, independently annotated native-resolution sensor data; retain intrinsic sampling grids, object footprint, viewing conditions and source provenance.",
-    "unit_of_analysis": "An independently recorded scene or source sequence; multiple instances and frames in that sequence are correlated.",
-    "population": null,
+    "type": "Prospective source-GT-relative observational evaluation of a fixed LWIR car detector using existing COCO annotations; no native physical claims.",
+    "unit_of_analysis": "Authentic independent acquisition only if verified; otherwise source-video proxies support descriptive summaries only.",
+    "population": "Eligible car annotations in a lawfully obtained, release-verified FLIR ADAS v2 source set or separately approved lawful alternative.",
     "sample_size": null
   },
   "outcomes": {
     "primary": {
-      "name": "Tier A primary: held-out recall of the fixed LWIR car detector by predefined source-size proxy strata at locked false alerts per labelled source frame.",
-      "unit": null,
-      "definition": "Tier A primary: held-out recall of the fixed LWIR car detector by predefined source-size proxy strata at locked false alerts per labelled source frame."
+      "name": "Localization-qualified car recall by COCO export-grid footprint at a validation-locked apparent FP/frame operating point.",
+      "unit": "Acquisition-level if verified; otherwise descriptive per-bin source-frame and target counts.",
+      "definition": "Candidate equal-weight mean of within-acquisition small-minus-reference recall among acquisitions containing targets in both bins; otherwise DESCRIPTIVE_ONLY."
     },
-    "secondary": []
+    "secondary": [
+      {
+        "name": "Apparent unmatched detections per source-labelled frame",
+        "unit": "FP/frame",
+        "definition": "Unmatched same-class detections divided by all selected source-labelled frames, including reference-negative frames."
+      },
+      {
+        "name": "Average precision",
+        "unit": "AP",
+        "definition": "Same-class COCO-reference AP at IoU 0.50, secondary only."
+      }
+    ]
   },
   "analysis": {
     "methods": [
-      "Use scene-level clustered binomial uncertainty or bootstrap recall contrasts and sensitivity to footprint strata. Report native and exported pixel units separately; preserve denominator and label provenance. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.",
-      "Tier A primary: held-out recall of the fixed LWIR car detector by predefined source-size proxy strata at locked false alerts per labelled source frame. The RGB-versus-LWIR H2 is an optional extension requiring independent sensor evidence and separate approval; it is explicitly outside the current conditional Tier A freeze. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation."
+      "Footprint s=sqrt(width*height) from COCO xywh on the declared export grid; candidate bins <8 px, 8 to <16 px, and >=16 px.",
+      "Same-class one-to-one matching at IoU >=0.50 with deterministic score ordering.",
+      "Candidate validation-only threshold: lowest feasible sorted unique score satisfying 0.10 apparent FP/frame while retaining at least one TP; no test retuning.",
+      "Require explicit valid iscrowd for every selected target annotation; report optional ignore-field presence separately, validate it when supplied, and do not infer false from absence; document source-specific ignore semantics before admission.",
+      "Use acquisition-level inference only with authentic independent groups, paired-bin support and calibrated methodology; otherwise report descriptive per-bin recall and denominators.",
+      "FP/frame is operationally equivalent to FPPI when each frame is one image; FPPI and scale-stratified AP are established metrics and are not claimed as novel."
     ],
-    "validation": "The RGB-versus-LWIR H2 is an optional extension requiring independent sensor evidence and separate approval; it is explicitly outside the current conditional Tier A freeze. The arc-rgbt author must explicitly freeze source, detector, thresholds and sequence partition before confirmatory use. No physical range or cross-sensor conclusion without calibration evidence. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent."
+    "validation": "Exact dataset-specific terms, release/archive/annotation hashes, image-member audit, checkpoint training lineage, authentic acquisition identity and artifact-specific author-approved FROZEN record remain required before held-out access."
   },
   "evidence": {
     "empirical_results": "not_available",
-    "protocol_frozen": false
+    "protocol_frozen": false,
+    "author_decision": "CONDITIONAL_DESIGN",
+    "g01": "BLOCKED",
+    "tier_b": "BLOCKED"
   }
 }
