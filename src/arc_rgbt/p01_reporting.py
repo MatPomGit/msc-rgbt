@@ -92,23 +92,24 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         writer = csv.writer(stream)
         writer.writerow(["bin", "tp", "targets", "recall"])
         writer.writerows((key, tp, n, recall) for key, _, tp, n, recall in rows)
+    metric_rows = [
+    ("split", split), ("evidence_status", "UNVERIFIED_INPUT"),
+    ("operating_condition_met", footprint["operating_condition_met"]),
+    ("threshold", threshold), ("iou", ap["iou_threshold"]),
+    ("frames", ap["frames"]), ("targets", counts["reference_targets"]),
+    ("tp", ap["tp"]), ("fp", ap["fp"]), ("fn", ap["fn"]),
+    ("recall", ap["recall_at_operating_score"]),
+    ("precision", ap["precision_at_operating_score"]),
+    ("AP50_all_points", ap["per_class_ap"].get("car")),
+    ("apparent_fp_per_frame", ap["fp_per_frame"]),
+    ("video_proxy_groups", footprint["groups_total"]),
+    ("paired_video_proxy_groups", footprint["groups_with_both_bins"]),
+    ("uncertainty", "SUPPRESSED_UNVERIFIED_GROUP_INDEPENDENCE"),
+    ]
     with (output / "metrics.csv").open("x", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["metric", "value"])
-        writer.writerows([
-            ("split", split), ("evidence_status", "UNVERIFIED_INPUT"),
-            ("operating_condition_met", footprint["operating_condition_met"]),
-            ("threshold", threshold), ("iou", ap["iou_threshold"]),
-            ("frames", ap["frames"]), ("targets", counts["reference_targets"]),
-            ("tp", ap["tp"]), ("fp", ap["fp"]), ("fn", ap["fn"]),
-            ("recall", ap["recall_at_operating_score"]),
-            ("precision", ap["precision_at_operating_score"]),
-            ("AP50_all_points", ap["per_class_ap"].get("car")),
-            ("apparent_fp_per_frame", ap["fp_per_frame"]),
-            ("video_proxy_groups", footprint["groups_total"]),
-            ("paired_video_proxy_groups", footprint["groups_with_both_bins"]),
-            ("uncertainty", "SUPPRESSED_UNVERIFIED_GROUP_INDEPENDENCE"),
-        ])
+        writer.writerows(metric_rows)
 
     # Standalone vector figure. No new plotting dependency or metric calculation.
     svg = [
@@ -187,12 +188,46 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         f"% {split}; descriptive; UNVERIFIED INPUT; IoU 0.50; score >= {threshold:.6g}\n"
         + "\n".join(tex) + "\n", encoding="utf-8",
     )
+    numeric_metrics = {
+        "threshold": "Operating score",
+        "iou": "IoU",
+        "frames": "Source frames",
+        "targets": "Source targets",
+        "tp": "Matched targets (TP)",
+        "fp": "Unmatched detections (FP)",
+        "fn": "Unmatched targets (FN)",
+        "recall": "Recall",
+        "precision": "Precision",
+        "AP50_all_points": "AP50 (all-points)",
+        "apparent_fp_per_frame": "Apparent FP/frame",
+        "video_proxy_groups": "Video proxy groups",
+        "paired_video_proxy_groups": "Paired video proxy groups",
+    }
+    metric_tex = [r"\begin{tabular}{lr}", r"\hline", r"Metric & Value \\", r"\hline"]
+    for key, value in metric_rows:
+        if key not in numeric_metrics:
+            continue
+        if value is not None and (
+            type(value) not in (int, float) or not math.isfinite(value) or value < 0
+        ):
+            raise ValueError("Invalid numeric metric for LaTeX table")
+        formatted = str(value) if type(value) is int else display(value)
+        metric_tex.append(f"{numeric_metrics[key]} & {formatted} " + r"\\")
+    metric_tex.extend([r"\hline", r"\end{tabular}"])
+    (output / "metrics.tex").write_text(
+        "\n".join(metric_tex) + "\n", encoding="utf-8",
+    )
     # Reuse the already generated table and plots; no additional metrics.
     results = [
         r"\subsection{Local descriptive detector report}",
         r"\noindent\textbf{UNVERIFIED INPUT: local working preview only.}",
         f"Split: {split}. The supplied metric file is not independent evidence "
         "of legal admission or model provenance. No scientific GO is inferred.",
+        r"\begin{table}[htbp]\centering",
+        r"\caption{Aggregate detector metrics relative to supplied COCO labels.}",
+        r"\label{tab:p01-local-metrics}",
+        r"\input{metrics.tex}",
+        r"\end{table}",
         r"\begin{table}[htbp]\centering",
         r"\caption{Source-COCO-relative recall by export-grid footprint.}",
         r"\label{tab:p01-local-footprint}",
@@ -228,7 +263,7 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         "scientific_admission": False,
         "files_sha256": {name: sha256(output / name) for name in (
             "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex",
-            "p01-results.tex",
+            "metrics.tex", "p01-results.tex",
         )},
     }
     (output / "report_manifest.json").write_text(
@@ -244,7 +279,11 @@ def build_preview(output: Path) -> Path:
     if output.is_relative_to(root):
         raise ValueError("Preview must stay outside the repository")
     manifest = json.loads((output / "report_manifest.json").read_text(encoding="utf-8"))
-    required = ("footprint.tex", "p01-results.tex", "recall.svg", "fp_per_frame.svg")
+    required = ("footprint.tex", "metrics.tex", "p01-results.tex", "recall.svg",
+                "fp_per_frame.svg")
+    if (manifest.get("evidence_status") != "UNVERIFIED_INPUT"
+            or manifest.get("scientific_admission") is not False):
+        raise ValueError("Incompatible local report evidence status")
     for name in required:
         if sha256(output / name) != manifest["files_sha256"][name]:
             raise ValueError("Report artifact hash mismatch: " + name)
