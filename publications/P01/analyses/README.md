@@ -65,7 +65,11 @@ excluded annotation counts, plus per-reason counts for `iscrowd`,
 `ignore`, malformed/missing boxes, nonpositive boxes, out-of-grid boxes
 and invalid flag values. The declared COCO box encoding is
 `[x, y, width, height]`; footprint bins use finite positive boxes wholly
-inside the declared export grid (edge-touching is allowed).
+inside the declared export grid (edge-touching is allowed). Eligible
+positive-area boxes narrower than one pixel or shorter than one pixel are
+reported separately but remain in the current P01 denominators and bins.
+This preserves the protocol's raw COCO geometry and avoids silently importing
+a clipping/drop rule from a different detector-conversion pipeline.
 
 Excluded target records are not silently discarded or recoded as negative
 frames. Their source-positive frames remain positive in the raw exposure
