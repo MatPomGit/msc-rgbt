@@ -34,4 +34,4 @@ Without authentic acquisition-level independence and calibrated inference, resul
 - Authenticated acquisition/session identity and checkpoint training lineage.
 - Author-approved artifact-specific protocol freeze and independent methodological review.
 
-No human reannotation or standalone manual dataset-QA workstream is proposed. No empirical results, test access, author approval or submission are claimed.
+No human reannotation or standalone manual dataset-QA workstream is proposed. No artifact-specific FROZEN approval, empirical results, test access or submission are claimed. The existing author-approved CONDITIONAL_DESIGN status is preserved.
