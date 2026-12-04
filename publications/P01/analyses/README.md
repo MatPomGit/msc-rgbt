@@ -8,6 +8,12 @@ them as one read-only, seekable ZIP. It extracts **only train and validation
 COCO JSON**, never images or held-out annotations, and calls the existing
 `build_coco_group_manifest.py` on these files. It does not create a second
 11 GB archive, download source files or modify the original parts.
+The scratch-training path requires this image-member audit to
+return `PASS_ALL_COCO_FILE_NAMES_RESOLVE`; older preflight directories that
+lack the audit are rejected before training. The validation-only TorchScript
+adapter independently rejects duplicate validation `file_name` values and
+requires the explicit rights acknowledgement described below.
+
 The reader also inspects only the ZIP central-directory paths under the
 train/validation thermal `data/` directories and resolves each COCO
 `file_name` against those members. It reports actual image-member counts,
@@ -160,6 +166,12 @@ alone does not establish adequate exposure. Metadata flags for true acquisition 
 native-grid optics, source rights and checkpoint training independence
 remain explicitly **false/unverified**.
 
+The standalone predictor also requires `--rights-acknowledged`.
+This records the operator's explicit assertion that the applicable
+dataset-use terms have been reviewed and permit this validation inference;
+it is **not** independent licence verification. The provenance report
+records the acknowledgement while keeping `source_rights_verified=false`.
+
 The model must be **already exported to a trusted TorchScript `.pt`**
 with **post-NMS** output tensor `[N,6]` or `[1,N,6]` per image, with
 columns `x1,y1,x2,y2,score,class_index`. Coordinates refer to a
@@ -181,7 +193,7 @@ run a **single validation-only command** with the actual paths and
 previously recorded checkpoint digest:
 
 ```bash
-python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference"
+python publications/P01/analyses/predict_torchscript_coco.py --validation-annotations "$HOME/datasets/flir-adas-v2/val_coco.json" --manifest "$HOME/datasets/flir-adas-v2/p01_group_manifest.json" --image-root "$HOME/datasets/flir-adas-v2/thermal_8bit_val" --checkpoint "$HOME/models/trusted_lwir_detector.pt" --checkpoint-sha256 "<PREVIOUSLY_PINNED_CHECKPOINT_SHA256>" --model-class-index 0 --input-height 640 --input-width 640 --channels 3 --device cuda --output-dir "$HOME/datasets/flir-adas-v2/p01_val_inference" --rights-acknowledged"
 ```
 
 The directory, checkpoint, model class index, model input shape and
