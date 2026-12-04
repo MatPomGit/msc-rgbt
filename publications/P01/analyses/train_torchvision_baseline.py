@@ -257,6 +257,9 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
     if output_dir.exists() or output_dir.is_relative_to(root):
         raise ValueError("Training output must be new and outside the repository")
     manifest = verify_preflight(evidence_dir, parts_dir)
+    source_evidence = json.loads(
+        (evidence_dir / "source_manifest.json").read_text(encoding="utf-8")
+    )
     # Reuse the full, hash-bound group-isolation contract before training.
     load_validation(
         evidence_dir / "val_coco.json",
@@ -383,6 +386,13 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
         "validation_predictions_sha256": val_predictions["predictions_sha256"],
         "input_annotation_sha256": manifest["source_annotation_sha256"],
         "input_preflight_manifest_sha256": digest(evidence_dir / "p01_group_manifest.json"),
+        "input_source_manifest_sha256": digest(evidence_dir / "source_manifest.json"),
+        "source_archive_parts_sha256": {
+            part["filename"]: part["sha256"] for part in source_evidence["parts"]
+        },
+        "source_image_reference_audit_status": source_evidence[
+            "image_reference_audit_status"
+        ],
         "validation_source_images_chain_sha256": image_chain.hexdigest(),
         "seed": seed,
         "epochs": epochs,
