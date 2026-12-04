@@ -9,7 +9,7 @@
 \usepackage{booktabs}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
 \author{Mateusz Pomianek}
-\date{Version 0.4.1 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
+\date{Version 0.4.2 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
 \maketitle
@@ -52,7 +52,9 @@ RGB comparison and cross-modal fusion are outside the current Tier A scope. Nati
 \subsection{Candidate source and rights}
 FLIR ADAS v2 is the candidate LWIR source because it provides existing object annotations and thermal imagery. The exact release, local archive identity and dataset-specific terms applicable to the local copy have not yet been authenticated. The public manufacturer portal requires registration, and the published literature states that access requires acceptance of provider terms. This does not substitute for the binding agreement and acceptance record applicable to the local archive. No real-data experiment is authorized until those records are recovered and the permitted research and publication scope is confirmed.
 
-The manufacturer currently lists 9,711 thermal still images for training and validation \cite{flirportal}. A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a new 8,321/2,377/1,188 partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
+The current manufacturer specification lists 26,442 fully annotated frames and 520,000 bounding-box annotations across 15 categories. It identifies 9,711 thermal and 9,233 visible training/validation images, plus 7,498 video frames recorded at 24 Hz \cite{flirportal}. The page specifies a Tau 2 thermal camera with a 640-by-512 detector, 13 mm f/1.0 optics, and both 14-bit pre-AGC TIFF and 8-bit AGC JPEG exports. The current P01 baseline accepts only 8-bit grayscale JPEG/PNG; it does not ingest raw TIFF. Accordingly, the candidate Tier A estimand concerns the supplied COCO export grid and that specific image representation, not native optical resolution. These provider-level specifications do not authenticate the local archive revision or the transformation between original sensor coordinates and supplied COCO boxes.
+
+A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a newly created 8,321/2,377/1,188 training/validation/test partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
 
 \subsection{Target and annotation convention}
 The candidate primary category is \texttt{car}. Category IDs and names will be taken from the exact source COCO files; no silent category aliases or merges are permitted. The preflight requires each selected target annotation to contain an explicit valid \texttt{iscrowd} flag. A missing value is not inferred to mean non-crowd. The optional \texttt{ignore} field is reported separately; supplied true or invalid values block evaluation. Its absence is not inferred to mean false, and its source-specific semantics must be documented before real-data admission. Missing, malformed, nonpositive and out-of-grid boxes are reported as distinct exclusions. Positive-area subpixel boxes are retained under the current candidate protocol and reported separately by width and height.
