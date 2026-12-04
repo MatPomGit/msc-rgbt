@@ -180,6 +180,17 @@ def verify_preflight(evidence_dir: Path, parts_dir: Path) -> dict:
     manifest = json.loads((evidence_dir / "p01_group_manifest.json").read_text())
     if source.get("image_reference_audit_status") != "PASS_ALL_COCO_FILE_NAMES_RESOLVE":
         raise ValueError("Source COCO image-member audit is blocked or missing")
+    image_audit = source.get("image_member_audit")
+    if (not isinstance(image_audit, dict)
+            or any(
+                not isinstance(image_audit.get(role), dict)
+                or image_audit[role].get("status")
+                != "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+                for role in ("train", "validation")
+            )):
+        raise ValueError("Per-split COCO image-member audit is blocked or missing")
+    if source.get("image_bytes_read") is not False or source.get("heldout_opened") is not False:
+        raise ValueError("Preflight must not read image bytes or open held-out content")
     expected_parts = source.get("parts")
     if (not isinstance(expected_parts, list) or len(expected_parts) != 12
             or len({row.get("filename") for row in expected_parts
