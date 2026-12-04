@@ -35,8 +35,8 @@ def dataset(tmp_path, *, duplicate_group=False, missing_group=False, ignored=Fal
         ],
         "categories": categories,
         "annotations": [
-            {"id": 101, "image_id": 1, "category_id": 3, "bbox": [0, 0, 4, 4]},
-            {"id": 102, "image_id": 1, "category_id": 3, "bbox": [0, 0, 20, 20]},
+            {"id": 101, "image_id": 1, "category_id": 3, "bbox": [0, 0, 4, 4], "iscrowd": 0},
+            {"id": 102, "image_id": 1, "category_id": 3, "bbox": [0, 0, 20, 20], "iscrowd": 0},
             {"id": 103, "image_id": 2, "category_id": 1, "bbox": [0, 0, 2, 2]},
         ],
     }
@@ -52,7 +52,7 @@ def dataset(tmp_path, *, duplicate_group=False, missing_group=False, ignored=Fal
         ],
         "categories": categories,
         "annotations": [
-            {"id": 201, "image_id": 10, "category_id": 3, "bbox": [0, 0, 8, 8]},
+            {"id": 201, "image_id": 10, "category_id": 3, "bbox": [0, 0, 8, 8], "iscrowd": 0},
         ],
     }
     if missing_group:
@@ -124,12 +124,12 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
         "source_gt_target_annotation_field_presence"
     ] == {
         "bbox": {"present": 2, "absent": 0},
-        "iscrowd": {"present": 0, "absent": 2},
+        "iscrowd": {"present": 2, "absent": 0},
         "ignore": {"present": 0, "absent": 2},
     }
     assert report["per_split"]["train"][
         "source_gt_target_annotation_flag_values"
-    ]["iscrowd"] == {"true": 0, "false": 0, "invalid": 0}
+    ]["iscrowd"] == {"true": 0, "false": 2, "invalid": 0}
     assert report["per_split"]["train"]["eligible_target_bbox_width_lt_1px"] == 0
     assert report["per_split"]["train"]["eligible_target_bbox_height_lt_1px"] == 0
     assert report["target_annotation_evaluation_eligible"] is True
@@ -171,6 +171,28 @@ def test_unknown_group_blocks_not_silently_approved(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["status"] == "BLOCKED_MISSING_OR_NONCANONICAL_GROUPS"
     assert report["source_group_ids_missing_or_noncanonical"] == 1
+
+
+def test_missing_iscrowd_is_reported_and_blocks_evaluation(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0].pop("iscrowd")
+    write_json(train, source)
+    result, output = run(tmp_path, train, validation)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert report["target_annotation_evaluation_eligible"] is False
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 1
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"][
+        "missing_iscrowd_flag"
+    ] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["iscrowd"] == {
+        "present": 1, "absent": 1,
+    }
 
 
 def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
