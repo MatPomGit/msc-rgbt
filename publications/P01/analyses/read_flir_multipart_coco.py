@@ -127,7 +127,7 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 def _normalise_file_name(value: object) -> str | None:
     if not isinstance(value, str) or not value.strip():
         return None
-    path = PurePosixPath(value.replace("\\\\", "/"))
+    path = PurePosixPath(value.replace("\\", "/"))
     if path.is_absolute() or any(part == ".." for part in path.parts):
         return None
     parts = [part for part in path.parts if part not in ("", ".")]
@@ -138,7 +138,12 @@ def audit_image_members(
     archive_names: list[str], coco_member: str, coco_path: Path, split: str
 ) -> dict:
     """Compare COCO file_name records with ZIP image paths without reading pixels."""
-    split_dir = f"images_thermal_{split}"
+    split_dir = {
+        "train": "images_thermal_train",
+        "validation": "images_thermal_val",
+    }.get(split)
+    if split_dir is None:
+        raise ValueError(f"Unsupported source split: {split}")
     suffix = f"{split_dir}/coco.json"
     if not coco_member.endswith(suffix):
         raise ValueError(f"Unexpected {split} COCO member path")
@@ -210,7 +215,10 @@ def audit_image_members(
     )
     status = (
         "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
-        if not (missing or ambiguous or invalid or duplicates or duplicate_archive_members)
+        if not (
+            missing or ambiguous or invalid or duplicates
+            or duplicate_archive_members
+        )
         else "BLOCKED_IMAGE_REFERENCE_MISMATCH"
     )
     return {
