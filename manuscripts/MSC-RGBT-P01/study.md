@@ -19,7 +19,7 @@ Among source-labelled LWIR car instances, how does localization-qualified detect
 
 FLIR ADAS v2 is the candidate source, subject to exact dataset-specific rights, accepted terms, release identity, archive hashes, annotation hashes and source-image member coverage. The public manufacturer page does not itself authenticate rights to the local archive.
 
-Every selected target annotation must carry an explicit valid `iscrowd` flag. Missing `iscrowd`, supplied true/invalid crowd or ignore flags, and malformed/nonpositive/out-of-grid boxes block evaluation. The optional `ignore` field is reported as present/absent; absence is not represented as an explicit false. Existing source labels are the operational reference, not certified complete ground truth. Reference-negative frames are not certified object-free.
+Every selected target annotation must carry an explicit valid `iscrowd` flag. Missing `iscrowd`, supplied true/invalid crowd or ignore flags, and malformed/nonpositive/out-of-grid boxes block evaluation. The optional `ignore` field is reported as present/absent; absence is not inferred to mean false and remains a source-convention decision. Its source-specific semantics must be documented before real-data admission. Existing source labels are the operational reference, not certified complete ground truth. Reference-negative frames are not certified object-free.
 
 ## Split and inference boundary
 
