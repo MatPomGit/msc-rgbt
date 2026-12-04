@@ -18,7 +18,8 @@ The reader also inspects only the ZIP central-directory paths under the
 train/validation thermal `data/` directories and resolves each COCO
 `file_name` against supported JPEG/PNG members only (the current P01
 baseline does not ingest raw TIFF). It reports actual image-member counts,
-invalid/missing/ambiguous/duplicate references (including path traversal) and\nunreferenced members without
+invalid/missing/ambiguous/duplicate references (including path traversal)
+and unreferenced members without
 opening image bytes. It never reads test COCO or image contents. A mismatch
 is recorded as `BLOCKED_IMAGE_REFERENCE_MISMATCH`, not silently repaired.
 
@@ -82,8 +83,11 @@ excluded annotation counts, plus per-reason counts for `iscrowd`,
 `ignore`, missing boxes, malformed boxes, nonpositive boxes, out-of-grid
 boxes and invalid flag values. It also reports whether the `bbox`,
 `iscrowd` and `ignore` fields are present or absent, and the true/false/
-invalid counts for each supplied flag; an omitted flag is not described as
-independently verified false. The declared COCO box encoding is
+invalid counts for each supplied flag. Every selected target annotation must
+carry an explicit valid `iscrowd` flag; its absence is a blocking exclusion,
+not an inferred non-crowd label. `ignore` is optional in this source
+contract; when supplied, true or invalid values block evaluation. Its
+absence is reported as absent, not as an explicit false. The declared COCO box encoding is
 `[x, y, width, height]`; footprint bins use finite positive boxes wholly
 inside the declared export grid (edge-touching is allowed). Eligible
 positive-area boxes narrower than one pixel or shorter than one pixel are
