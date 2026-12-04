@@ -23,3 +23,7 @@ Added the current Teledyne FLIR public specifications for total annotations, sti
 ## 2026-12-04: historical preflight and holdout-access correction (0.4.3)
 
 Recorded the existing 2026-11-06 operator preflight as non-admission feasibility evidence, including its missing owner-hash, rights and acquisition verification. Disclosed that the historical full ZIP CRC pass used `ZipFile.testzip()` and traversed archive entries, so the holdout is analytically unused but not literally byte-level unopened. No test annotations were parsed and no detector inference was performed. No scientific state or data admission changed.
+
+## 2026-12-04: 0.4.4
+
+Integrated historical operator-reported source-composition counts and derived footprint percentages into the LaTeX draft. Explicitly distinguished historical feasibility from the current eligible denominator and detector results. Recorded the conditional integer FP budget. No new archive or test access.
