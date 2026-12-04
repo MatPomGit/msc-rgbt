@@ -152,9 +152,11 @@ Publication updates the existing controller-authorised `p01-validation-results`
 PR and stops without changing the branch if no such PR is open. The shared
 portfolio controller alone may create a new results PR after checking the global
 limit of four active PRs. Publishing never automatically merges, uploads images,
-uploads weights or grants scientific GO. Only a bounded, sanitised `summary.json`
-is put into `publications/P01/results/runs/`; the full GT, predictions,
-checkpoint, loss traces and run artifacts remain local.
+uploads weights or grants scientific GO. The bounded, sanitised `summary.json`
+records the source-manifest SHA-256, successful train/validation image-member
+audit status and the operator's rights acknowledgement, while keeping
+`rights_verified_independently=false`. The full GT, predictions, checkpoint,
+loss traces and run artifacts remain local.
 
 ### Optional first-time source acquisition
 
