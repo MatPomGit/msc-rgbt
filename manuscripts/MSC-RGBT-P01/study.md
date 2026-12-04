@@ -2,7 +2,7 @@
 
 **Program:** `msc-rgbt` · **area:** `perception` · **kind:** `MANUSCRIPT` · **publication stage:** `PROTOCOL`.
 
-**Version:** 0.4.1, 2026-12-04. **Current scientific state:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. This is a prospective Tier A draft, not a frozen preregistration or an empirical report.
+**Version:** 0.4.2, 2026-12-04. **Current scientific state:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. This is a prospective Tier A draft, not a frozen preregistration or an empirical report.
 
 ## Candidate Tier A question
 
@@ -17,7 +17,7 @@ Among source-labelled LWIR car instances, how does localization-qualified detect
 
 ## Data and annotation contract
 
-FLIR ADAS v2 is the candidate source, subject to exact dataset-specific rights, accepted terms, release identity, archive hashes, annotation hashes and source-image member coverage. The public manufacturer page does not itself authenticate rights to the local archive.
+FLIR ADAS v2 is the candidate source, subject to exact dataset-specific rights, accepted terms, release identity, archive hashes, annotation hashes and source-image member coverage. The current manufacturer page describes 9,711 thermal and 9,233 visible training/validation images, 7,498 video frames, 26,442 annotated frames and 520,000 boxes across 15 categories. It specifies Tau 2 640x512, 13 mm f/1.0 optics, 14-bit pre-AGC TIFF and 8-bit AGC JPEG exports. The current P01 baseline uses only 8-bit grayscale JPEG/PNG; it does not ingest TIFF. These provider-level specifications do not authenticate the local archive, its accepted terms or the COCO-to-native coordinate transform.
 
 Every selected target annotation must carry an explicit valid `iscrowd` flag. Missing `iscrowd`, supplied true/invalid crowd or ignore flags, and malformed/nonpositive/out-of-grid boxes block evaluation. The optional `ignore` field is reported as present/absent; absence is not inferred to mean false and remains a source-convention decision. Its source-specific semantics must be documented before real-data admission. Existing source labels are the operational reference, not certified complete ground truth. Reference-negative frames are not certified object-free.
 
