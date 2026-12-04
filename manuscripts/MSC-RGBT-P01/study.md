@@ -1,30 +1,41 @@
-# MSC-RGBT-P01 — Rozdzielczość źródłowa i fizyczne granice detekcji RGB/LWIR
+# MSC-RGBT-P01 — Source-annotated LWIR target footprint and detection recall
 
-**Program:** `arc-robo` · **obszar:** `robot-perception` · **rodzaj:** `MANUSCRIPT` · **etap źródłowy:** `PLANNED`.
+**Program:** `msc-rgbt` · **area:** `perception` · **kind:** `MANUSCRIPT` · **publication stage:** `PROTOCOL`.
 
-## Projekt badania
+**Version:** 0.4.1, 2026-12-04. **Current scientific state:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. This is a prospective Tier A draft, not a frozen preregistration or an empirical report.
 
-**Przedmiot:** Rozdzielczość źródłowa i fizyczne granice detekcji RGB/LWIR.
+## Candidate Tier A question
 
-- **Proponowany wynik główny:** Wymaga określenia estymandu, głównej miary i jednostki analizy przed rozpoczęciem zbierania danych.
-- **Odrębność i ograniczenia:** Przed zatwierdzeniem wymagany przegląd źródłowego protokołu i pokrewnych publikacji.
-- **Plan metodologii:** należy ustalić hipotezy, próbę lub scenariusze, procedurę, metryki, plan weryfikacji i analizę wrażliwości; samo istnienie pliku nie oznacza ukończenia badania.
-- **Powiązane MSC:** nie wskazano jawnej relacji.
+Among source-labelled LWIR car instances, how does localization-qualified detection recall vary across predefined COCO export-grid footprint strata at one validation-selected false-alert operating point?
 
-## Stanowisko badawcze
+- **Target:** source COCO `car` category only; no silent class merging.
+- **Footprint proxy:** `s = sqrt(width * height)` from COCO `xywh` boxes on the declared export grid.
+- **Candidate bins:** small `s < 8 px`; intermediate `8 <= s < 16 px`; reference `s >= 16 px`.
+- **Matching:** same-class one-to-one IoU `>= 0.50`.
+- **Operating point:** candidate ceiling 0.10 apparent unmatched detections per all source-labelled frames, selected on validation only. The numerical value and selection rule remain unapproved. FP/frame is operationally equivalent to FPPI when each frame is one image; it is an established metric, not a novelty claim.
+- **Primary contrast:** equal-weight acquisition-level small-minus-reference recall only if authentic independent acquisition identifiers and paired-bin support are verified. Otherwise report descriptive results only.
 
-**`ST-05`**: status `PROPOSED_BY_SCOPE`, kwalifikacja aparatury `NOT_VERIFIED`. Jest to mapa planistyczna, nie raport uruchomionego stanowiska.
+## Data and annotation contract
 
-## Aplikacje
+FLIR ADAS v2 is the candidate source, subject to exact dataset-specific rights, accepted terms, release identity, archive hashes, annotation hashes and source-image member coverage. The public manufacturer page does not itself authenticate rights to the local archive.
 
-Brak przypisanej aplikacji w mapie APP–MSC. Nie oznacza to braku możliwych narzędzi, ale ich integracja wymaga kwalifikacji.
+Every selected target annotation must carry an explicit valid `iscrowd` flag. Missing `iscrowd`, supplied true/invalid crowd or ignore flags, and malformed/nonpositive/out-of-grid boxes block evaluation. The optional `ignore` field is reported as present/absent; absence is not inferred to mean false and remains a source-convention decision. Its source-specific semantics must be documented before real-data admission. Existing source labels are the operational reference, not certified complete ground truth. Reference-negative frames are not certified object-free.
 
-## Biblioteki
+## Literature and novelty boundary
 
-Brak udokumentowanego powiązania z biblioteką w znormalizowanej macierzy. Nie przypisywać fikcyjnego kodu.
+Thermal detection literature already combines size-specific AP and FPPI. RGBT-Tiny and RAPT-Net report scale-specific tiny-object performance, while You et al. (2022) use FPPI and size-specific AP in thermal pedestrian detection. The 8/16-pixel bins and FP/frame metric are therefore not claimed as novel. P01's possible contribution is limited to a source-GT-relative, single-class FLIR ADAS v2 characterization with one validation-selected operating point and explicit source-label denominators. Novelty remains unverified; if independent review finds no distinct empirical contribution, reframe, incorporate into a broader study or stop before submission.
 
-## Proweniencja i bramki
+## Split and inference boundary
 
-Źródło opisuje publiczny projekt [`arc-rgbt`](https://github.com/MatPomGit/arc-rgbt); pierwotny identyfikator `P01`.
+`video_id` is a grouping proxy, not proof of independent acquisition. Train/validation/test and checkpoint training lineage must be verified against exact hashes. No holdout access is permitted until an artifact-specific author-approved `FROZEN` record binds source, checkpoint, split, threshold and analysis choices.
 
-Weryfikacja badania wymaga oceny praw do danych, niezależności wyniku, sposobu doboru próby, etyki i bezpieczeństwa stanowiska, o ile dotyczą tematu. Wszystkie zależności oprogramowania są **kandydaturami**, nie zatwierdzonymi wdrożeniami. Nie przedstawiono nieistniejących pomiarów ani statystyk.
+Without authentic acquisition-level independence and calibrated inference, results remain `DESCRIPTIVE_ONLY`. Tier B claims about native optics, physical sensor limits, angular size or detection range remain blocked.
+
+## Current blockers
+
+- Exact dataset-specific agreement and acceptance evidence.
+- Local source archive to image-member/COCO metadata-only reconciliation.
+- Authenticated acquisition/session identity and checkpoint training lineage.
+- Author-approved artifact-specific protocol freeze and independent methodological review.
+
+No human reannotation or standalone manual dataset-QA workstream is proposed. No artifact-specific FROZEN approval, empirical results, test access or submission are claimed. The existing author-approved CONDITIONAL_DESIGN status is preserved.
