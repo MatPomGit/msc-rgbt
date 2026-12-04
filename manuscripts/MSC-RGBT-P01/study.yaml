@@ -52,7 +52,7 @@
       "Footprint s=sqrt(width*height) from COCO xywh on the declared export grid; candidate bins <8 px, 8 to <16 px, and >=16 px.",
       "Same-class one-to-one matching at IoU >=0.50 with deterministic score ordering.",
       "Candidate validation-only threshold: lowest feasible sorted unique score satisfying 0.10 apparent FP/frame while retaining at least one TP; no test retuning.",
-      "Require explicit valid iscrowd for every selected target annotation; report optional ignore field presence separately; missing or invalid required conventions block eligibility.",
+      "Require explicit valid iscrowd for every selected target annotation; report optional ignore-field presence separately, validate it when supplied, and do not infer false from absence; document source-specific ignore semantics before admission.",
       "Use acquisition-level inference only with authentic independent groups, paired-bin support and calibrated methodology; otherwise report descriptive per-bin recall and denominators."
     ],
     "validation": "Exact dataset-specific terms, release/archive/annotation hashes, image-member audit, checkpoint training lineage, authentic acquisition identity and artifact-specific author-approved FROZEN record remain required before held-out access."
