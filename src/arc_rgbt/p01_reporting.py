@@ -30,7 +30,7 @@ def _narrative(report: dict, split: str, rows: list) -> list[dict]:
     ap = report[f"{split}_ap"]
     fp = report[f"{split}_footprint"]
     ap_path, fp_path = f"/{split}_ap", f"/{split}_footprint"
-    matched, targets = ap["tp"], ap["tp"] + ap["fn"]
+    matched, targets = ap["tp"], report[f"{split}_counts"]["reference_targets"]
     recall = f"{matched}/{targets} ({display(ap['recall_at_operating_score'])})"
     selected = report["validation_threshold"]["threshold"]
     prefix = "In the validation split" if split == "validation" else "In the held-out split"
@@ -156,6 +156,13 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
                 ap["fp_per_frame"] <= footprint["candidate_fp_ceiling"]
             )):
         raise ValueError("Inconsistent narrative metrics")
+    precision = ap["precision_at_operating_score"]
+    detections = ap["tp"] + ap["fp"]
+    if detections:
+        if type(precision) not in (int, float) or precision != ap["tp"] / detections:
+            raise ValueError("Inconsistent operating-point precision")
+    elif precision is not None:
+        raise ValueError("Operating-point precision is undefined without detections")
     ap50 = ap["per_class_ap"]["car"]
     if ap50 is not None and (
         type(ap50) not in (int, float) or not math.isfinite(ap50) or not 0 <= ap50 <= 1
@@ -181,7 +188,7 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         ("frames", ap["frames"]), ("targets", counts["reference_targets"]),
         ("tp", ap["tp"]), ("fp", ap["fp"]), ("fn", ap["fn"]),
         ("recall", ap["recall_at_operating_score"]),
-        ("precision", ap["precision_at_operating_score"]),
+        ("precision", precision),
         ("AP50_all_points", ap["per_class_ap"].get("car")),
         ("apparent_fp_per_frame", ap["fp_per_frame"]),
         ("video_proxy_groups", footprint["groups_total"]),

@@ -26,6 +26,7 @@ For a local preview, the renderer writes the exact sentences shown in Results an
 JSON Pointers to `results_claims.json`. Its input digest must match
 `report_manifest.json`; the manifest also hashes the claims file, renderer,
 tables, plots and LaTeX fragment. Resolve the pointers against that exact metric
-JSON. The source and implementation digests in the metric JSON remain work
+JSON. The exporter checks operating-point precision against TP / (TP + FP)
+before writing artifacts. It reports N/A when there are no detections. The source and implementation digests in the metric JSON remain work
 products of the evaluator, not proof of data admission or scientific approval.
 The code path is tested with synthetic fixtures only. See the [runbook](../../../docs/runbook.md).

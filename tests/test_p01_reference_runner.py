@@ -386,6 +386,40 @@ def test_results_narrative_claims_are_traceable_and_deterministic(tmp_path):
         build_preview(first)
 
 
+@pytest.mark.parametrize("precision", [0.99, True, None])
+def test_render_rejects_wrong_precision_before_writing_artifacts(tmp_path, precision):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    ap = report["validation_ap"]
+    assert ap["tp"] == 1 and ap["fp"] == 0
+    assert ap["precision_at_operating_score"] == 1.0
+    ap["precision_at_operating_score"] = precision
+    metrics = write_json(tmp_path / "inconsistent.json", report)
+    output = tmp_path / "not-created"
+    with pytest.raises(ValueError, match="Inconsistent operating-point precision"):
+        render(metrics, output)
+    assert not output.exists()
+
+
+def test_render_preserves_undefined_precision_without_detections(tmp_path):
+    paths = sources(tmp_path)
+    write_json(paths[3], [])
+    report = runner.evaluate_reference(
+        *paths, "car", freeze_record=frozen_synthetic_record(tmp_path, paths),
+    )
+    assert report["holdout_ap"]["precision_at_operating_score"] is None
+    metrics = write_json(tmp_path / "no-detections.json", report)
+    output = tmp_path / "report"
+    render(metrics, output, split="holdout")
+    assert "Precision & N/A" in (output / "metrics.tex").read_text()
+    report["holdout_ap"]["precision_at_operating_score"] = 0.0
+    write_json(metrics, report)
+    wrong = tmp_path / "not-created"
+    with pytest.raises(ValueError, match="precision is undefined"):
+        render(metrics, wrong, split="holdout")
+    assert not wrong.exists()
+
+
 def test_render_rejects_an_inconsistent_budget_before_writing_artifacts(tmp_path):
     val_gt, val_det, _, _ = sources(tmp_path)
     report, _ = runner.validation_candidate(val_gt, val_det, "car")
