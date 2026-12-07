@@ -129,8 +129,16 @@ def coco_records(path: Path, *, role: str, target: str = "car") -> list[dict]:
             raise ValueError("Orphan source annotation")
         if ann["category_id"] != category:
             continue
-        if ann.get("ignore", 0) or ann.get("iscrowd", 0):
-            raise ValueError("Source car crowd/ignore policy is not frozen")
+        for flag in ("iscrowd", "ignore"):
+            if flag not in ann:
+                if flag == "iscrowd":
+                    raise ValueError("Source car annotation lacks explicit iscrowd flag")
+                continue
+            value = ann[flag]
+            if type(value) not in (int, bool) or value not in (0, 1, False, True):
+                raise ValueError(f"Source car {flag} flag is invalid")
+            if value:
+                raise ValueError("Source car crowd/ignore policy is not frozen")
         box = ann["bbox"]
         if (not isinstance(box, list) or len(box) != 4
                 or any(type(v) not in (int, float) or not np.isfinite(v) for v in box)):
@@ -175,9 +183,38 @@ class CarTrainDataset:
         )
 
 
-def verify_preflight(evidence_dir: Path) -> dict:
+def verify_preflight(evidence_dir: Path, parts_dir: Path) -> dict:
     source = json.loads((evidence_dir / "source_manifest.json").read_text())
     manifest = json.loads((evidence_dir / "p01_group_manifest.json").read_text())
+    if source.get("image_reference_audit_status") != "PASS_ALL_COCO_FILE_NAMES_RESOLVE":
+        raise ValueError("Source COCO image-member audit is blocked or missing")
+    image_audit = source.get("image_member_audit")
+    if (not isinstance(image_audit, dict)
+            or any(
+                not isinstance(image_audit.get(role), dict)
+                or image_audit[role].get("status")
+                != "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+                for role in ("train", "validation")
+            )):
+        raise ValueError("Per-split COCO image-member audit is blocked or missing")
+    if source.get("image_bytes_read") is not False or source.get("heldout_opened") is not False:
+        raise ValueError("Preflight must not read image bytes or open held-out content")
+    expected_parts = source.get("parts")
+    if (not isinstance(expected_parts, list) or len(expected_parts) != 12
+            or len({row.get("filename") for row in expected_parts
+                    if isinstance(row, dict)}) != 12):
+        raise ValueError("Source archive part hash manifest is missing or malformed")
+    expected_by_name = {
+        row["filename"]: row for row in expected_parts if isinstance(row, dict)
+    }
+    actual_parts = source_parts(parts_dir)
+    if {part.name for part in actual_parts} != set(expected_by_name):
+        raise ValueError("Source archive part set differs from preflight")
+    for part in actual_parts:
+        expected = expected_by_name[part.name]
+        if (expected.get("bytes") != part.stat().st_size
+                or expected.get("sha256") != digest(part)):
+            raise ValueError(f"Source archive part SHA-256 mismatch: {part.name}")
     if (manifest.get("status") != "PROVISIONAL_VIDEO_PROXY_SPLIT"
             or manifest.get("split_mode") != "preserve"
             or manifest.get("heldout_opened") is not False
@@ -238,7 +275,10 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
     output_dir = output_dir.resolve()
     if output_dir.exists() or output_dir.is_relative_to(root):
         raise ValueError("Training output must be new and outside the repository")
-    manifest = verify_preflight(evidence_dir)
+    manifest = verify_preflight(evidence_dir, parts_dir)
+    source_evidence = json.loads(
+        (evidence_dir / "source_manifest.json").read_text(encoding="utf-8")
+    )
     # Reuse the full, hash-bound group-isolation contract before training.
     load_validation(
         evidence_dir / "val_coco.json",
@@ -336,6 +376,7 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
         evidence_dir / "val_coco.json", evidence_dir / "p01_group_manifest.json",
         val_root, checkpoint, checkpoint_sha, "car", 0,
         512, 640, 3, device, output_dir / "validation_predictions",
+        rights_acknowledged=rights_acknowledged,
     )
     candidate, _ = validation_candidate(
         evidence_dir / "val_coco.json",
@@ -364,6 +405,13 @@ def train_and_validate(parts_dir: Path, evidence_dir: Path, output_dir: Path, *,
         "validation_predictions_sha256": val_predictions["predictions_sha256"],
         "input_annotation_sha256": manifest["source_annotation_sha256"],
         "input_preflight_manifest_sha256": digest(evidence_dir / "p01_group_manifest.json"),
+        "input_source_manifest_sha256": digest(evidence_dir / "source_manifest.json"),
+        "source_archive_parts_sha256": {
+            part["filename"]: part["sha256"] for part in source_evidence["parts"]
+        },
+        "source_image_reference_audit_status": source_evidence[
+            "image_reference_audit_status"
+        ],
         "validation_source_images_chain_sha256": image_chain.hexdigest(),
         "seed": seed,
         "epochs": epochs,

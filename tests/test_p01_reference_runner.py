@@ -2,11 +2,13 @@
 
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from arc_rgbt.p01_metrics import native_footprint_recall
+from arc_rgbt.p01_reporting import build_preview, render, sha256
 
 SCRIPT = Path(__file__).resolve().parents[1] / "publications/P01/analyses/run_coco_reference.py"
 SPEC = importlib.util.spec_from_file_location("run_coco_reference", SCRIPT)
@@ -27,7 +29,7 @@ def sources(tmp_path, *, leaked=False, short_validation=False):
     ]
     labels = [{"id": 1, "name": "car"}, {"id": 2, "name": "person"}]
     gt = {"images": images, "categories": labels, "annotations": [
-        {"image_id": 0, "category_id": 1, "bbox": [0, 0, 4, 4]},
+        {"image_id": 0, "category_id": 1, "bbox": [0, 0, 4, 4], "iscrowd": 0},
     ]}
     pred = [{"image_id": 0, "category_id": 1,
              "bbox": [0, 0, 4, 4], "score": 0.9}]
@@ -35,8 +37,8 @@ def sources(tmp_path, *, leaked=False, short_validation=False):
     test_gt = {"images": [
         {"id": 400, "extra_info": {"video_id": test_group}},
     ], "categories": labels, "annotations": [
-        {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4]},
-        {"image_id": 400, "category_id": 1, "bbox": [100, 0, 20, 20]},
+        {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4], "iscrowd": 0},
+        {"image_id": 400, "category_id": 1, "bbox": [100, 0, 20, 20], "iscrowd": 0},
     ]}
     test_pred = [
         {"image_id": 400, "category_id": 1, "bbox": [0, 0, 4, 4], "score": 0.9},
@@ -128,6 +130,15 @@ def test_adapter_rejects_unknown_predictions(tmp_path):
     write_json(paths[1], bad)
     with pytest.raises(ValueError, match="unknown image_id"):
         runner.evaluate_reference(*paths, "car")
+
+
+def test_missing_iscrowd_is_not_silently_treated_as_non_crowd(tmp_path):
+    val_gt, val_pred, _, _ = sources(tmp_path)
+    annotations = json.loads(val_gt.read_text(encoding="utf-8"))
+    annotations["annotations"][0].pop("iscrowd")
+    write_json(val_gt, annotations)
+    with pytest.raises(ValueError, match="lacks explicit iscrowd"):
+        runner.load_coco(val_gt, val_pred, "car")
 
 
 def test_crowd_gt_is_not_silently_treated_as_ordinary_target(tmp_path):
@@ -269,3 +280,97 @@ def test_cli_synthetic_frozen_record_binds_inputs_and_remains_descriptive(tmp_pa
     assert result["author_freeze_record_sha256"] == runner.digest(frozen)
     assert result["author_freeze_record_self_declared"] is True
     assert result["frozen_protocol_checkpoint_split_hashes_verified"] is True
+
+
+def test_render_existing_metrics_without_retraining(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    manifest = render(metrics, output)
+    assert manifest["input_sha256"] == sha256(metrics)
+    assert manifest["scientific_admission"] is False
+    assert manifest["evidence_status"] == "UNVERIFIED_INPUT"
+    assert (output / "footprint.csv").read_text().splitlines() == [
+        "bin,tp,targets,recall", "small,1,1,1.0", "intermediate,0,0,", "reference,0,0,"
+    ]
+    assert "AP50_all_points,1.0" in (output / "metrics.csv").read_text()
+    svg = (output / "recall.svg").read_text()
+    assert "N/A (0/0)" in svg and "UNVERIFIED INPUT" in svg
+    assert "Candidate ceiling" in (output / "fp_per_frame.svg").read_text()
+    assert "N/A" in (output / "footprint.tex").read_text()
+    assert all(sha256(output / name) == digest
+               for name, digest in manifest["files_sha256"].items())
+    with pytest.raises(ValueError, match="new report directory"):
+        render(metrics, output)
+    with pytest.raises(ValueError, match="holdout report"):
+        render(metrics, tmp_path / "heldout", split="holdout")
+
+
+def test_render_blocked_validation_has_no_figures(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path, short_validation=True)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "blocked.json", report)
+    with pytest.raises(ValueError, match="compatible P01"):
+        render(metrics, tmp_path / "report")
+    assert not (tmp_path / "report").exists()
+
+
+def test_render_holdout_over_budget_is_not_a_pass(tmp_path):
+    paths = sources(tmp_path)
+    pred = json.loads(paths[3].read_text())
+    pred.append({"image_id": 400, "category_id": 1,
+                 "bbox": [200, 200, 8, 8], "score": 0.9})
+    write_json(paths[3], pred)
+    result = runner.evaluate_reference(
+        *paths, "car", freeze_record=frozen_synthetic_record(tmp_path, paths),
+    )
+    metrics = write_json(tmp_path / "synthetic-holdout.json", result)
+    output = tmp_path / "holdout-report"
+    manifest = render(metrics, output, split="holdout")
+    assert manifest["split"] == "holdout"
+    assert "operating_condition_met,False" in (output / "metrics.csv").read_text()
+    assert "apparent_fp_per_frame,1.0" in (output / "metrics.csv").read_text()
+
+
+def test_results_fragment_links_existing_outputs(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    manifest = render(metrics, output)
+    tex = (output / "p01-results.tex").read_text()
+    assert r"\input{footprint.tex}" in tex
+    assert r"\input{metrics.tex}" in tex
+    assert "AP50 (all-points) & 1.0000" in (output / "metrics.tex").read_text()
+    assert manifest["files_sha256"]["metrics.tex"] == sha256(output / "metrics.tex")
+    assert "{recall.pdf}" in tex and "{fp_per_frame.pdf}" in tex
+    assert "UNVERIFIED INPUT" in tex
+    assert manifest["files_sha256"]["p01-results.tex"] == sha256(output / "p01-results.tex")
+    (output / "recall.svg").write_text("modified")
+    with pytest.raises(ValueError, match="artifact hash mismatch"):
+        build_preview(output)
+    assert not (output / "p01-preview.pdf").exists()
+
+
+@pytest.mark.skipif(
+    not shutil.which("pdflatex") or not shutil.which("inkscape"),
+    reason="Optional local LaTeX and SVG conversion toolchain not installed",
+)
+def test_compile_local_preview_with_synthetic_fixture(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    render(metrics, output)
+    pdf = build_preview(output)
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    assert (output / "p01-preview.tex").read_text().splitlines()[0] == (
+        r"\def\PoneLocalResults{1}"
+    )
+    evidence = json.loads((output / "preview_manifest.json").read_text())
+    assert evidence["scientific_admission"] is False
+    assert evidence["report_manifest_sha256"] == sha256(output / "report_manifest.json")
+    assert evidence["files_sha256"]["p01-preview.pdf"] == sha256(pdf)
+    with pytest.raises(ValueError, match="Preview already exists"):
+        build_preview(output)

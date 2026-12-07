@@ -19,26 +19,40 @@ def dataset(tmp_path, *, duplicate_group=False, missing_group=False, ignored=Fal
     categories = [{"id": 3, "name": "car"}, {"id": 1, "name": "person"}]
     train = {
         "images": [
-            {"id": 1, "video_id": "video-A", "width": 640, "height": 512},
-            {"id": 2, "video_id": "video-A", "width": 640, "height": 512},
-            {"id": 3, "extra_info": {"video_id": "video-B"}, "width": 640, "height": 512},
+            {
+                "id": 1, "file_name": "data/train-1.jpg", "video_id": "video-A",
+                "width": 640, "height": 512,
+            },
+            {
+                "id": 2, "file_name": "data/train-2.jpg", "video_id": "video-A",
+                "width": 640, "height": 512,
+            },
+            {
+                "id": 3, "file_name": "data/train-3.jpg",
+                "extra_info": {"video_id": "video-B"},
+                "width": 640, "height": 512,
+            },
         ],
         "categories": categories,
         "annotations": [
-            {"id": 101, "image_id": 1, "category_id": 3, "bbox": [0, 0, 4, 4]},
-            {"id": 102, "image_id": 1, "category_id": 3, "bbox": [0, 0, 20, 20]},
+            {"id": 101, "image_id": 1, "category_id": 3, "bbox": [0, 0, 4, 4], "iscrowd": 0},
+            {"id": 102, "image_id": 1, "category_id": 3, "bbox": [0, 0, 20, 20], "iscrowd": 0},
             {"id": 103, "image_id": 2, "category_id": 1, "bbox": [0, 0, 2, 2]},
         ],
     }
     validation = {
         "images": [
-            {"id": 10, "video_id": "video-A" if duplicate_group else "video-C",
+            {"id": 10, "file_name": "data/val-1.jpg",
+             "video_id": "video-A" if duplicate_group else "video-C",
              "width": 640, "height": 512},
-            {"id": 11, "video_id": "video-D", "width": 640, "height": 512},
+            {
+                "id": 11, "file_name": "data/val-2.jpg", "video_id": "video-D",
+                "width": 640, "height": 512,
+            },
         ],
         "categories": categories,
         "annotations": [
-            {"id": 201, "image_id": 10, "category_id": 3, "bbox": [0, 0, 8, 8]},
+            {"id": 201, "image_id": 10, "category_id": 3, "bbox": [0, 0, 8, 8], "iscrowd": 0},
         ],
     }
     if missing_group:
@@ -92,6 +106,33 @@ def test_preserve_source_coco_counts_and_input_hashes(tmp_path):
         "at_least_2_reference_negative_groups": False,
     }
     assert all(len(v) == 64 for v in report["implementation_sha256"].values())
+    assert report["annotation_contract"]["bbox_encoding"] == "xywh [x, y, width, height]"
+    assert (
+        report["annotation_contract"]["category_selection"]
+        == "exact source category name; no aliases or merges"
+    )
+    assert report["per_split"]["train"]["source_annotation_counts_by_category"] == {
+        "car": 2, "person": 1,
+    }
+    assert report["per_split"]["validation"]["source_annotation_counts_by_category"] == {
+        "car": 1, "person": 0,
+    }
+    assert report["per_split"]["train"]["source_gt_target_annotations_total"] == 2
+    assert report["per_split"]["train"]["source_gt_target_annotations_eligible"] == 2
+    assert report["per_split"]["train"]["source_gt_target_annotations_excluded"] == 0
+    assert report["per_split"]["train"][
+        "source_gt_target_annotation_field_presence"
+    ] == {
+        "bbox": {"present": 2, "absent": 0},
+        "iscrowd": {"present": 2, "absent": 0},
+        "ignore": {"present": 0, "absent": 2},
+    }
+    assert report["per_split"]["train"][
+        "source_gt_target_annotation_flag_values"
+    ]["iscrowd"] == {"true": 0, "false": 2, "invalid": 0}
+    assert report["per_split"]["train"]["eligible_target_bbox_width_lt_1px"] == 0
+    assert report["per_split"]["train"]["eligible_target_bbox_height_lt_1px"] == 0
+    assert report["target_annotation_evaluation_eligible"] is True
 
 
 def test_original_overlap_blocks_without_corrupting_source_denominators(tmp_path):
@@ -132,12 +173,76 @@ def test_unknown_group_blocks_not_silently_approved(tmp_path):
     assert report["source_group_ids_missing_or_noncanonical"] == 1
 
 
-def test_unfrozen_crowd_rule_fails_closed(tmp_path):
+def test_missing_iscrowd_is_reported_and_blocks_evaluation(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0].pop("iscrowd")
+    write_json(train, source)
+    result, output = run(tmp_path, train, validation)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert report["target_annotation_evaluation_eligible"] is False
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 1
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"][
+        "missing_iscrowd_flag"
+    ] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["iscrowd"] == {
+        "present": 1, "absent": 1,
+    }
+
+
+def test_unfrozen_crowd_rule_is_counted_and_blocks_evaluation(tmp_path):
     train, validation = dataset(tmp_path, ignored=True)
     result, output = run(tmp_path, train, validation)
-    assert result.returncode != 0
-    assert "crowd/ignore" in result.stderr
-    assert not output.exists()
+    assert result.returncode == 0, result.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["validation"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert report["target_annotation_evaluation_eligible"] is False
+    assert counts["source_gt_target_annotations_total"] == 1
+    assert counts["source_gt_target_annotations_eligible"] == 0
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["iscrowd"] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["iscrowd"] == {
+        "present": 1, "absent": 0,
+    }
+    assert counts["source_gt_target_annotation_flag_values"]["iscrowd"] == {
+        "true": 1, "false": 0, "invalid": 0,
+    }
+    assert counts["source_gt_target_annotation_field_presence"]["ignore"] == {
+        "present": 0, "absent": 1,
+    }
+    assert counts["frames_with_only_excluded_target_annotations"] == 1
+    assert counts["source_reference_negative_frames"] == 1
+    assert (
+        counts["source_reference_negative_frames"]
+        + counts["source_reference_positive_frames"] == counts["frames"]
+    )
+    assert counts["source_gt_targets_by_footprint_bin"] == {
+        "small": 0, "intermediate": 0, "reference": 0,
+    }
+
+
+def test_positive_subpixel_box_is_reported_but_not_excluded(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0]["bbox"] = [0, 0, 0.5, 4]
+    write_json(train, source)
+    proc, output = run(tmp_path, train, validation)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 2
+    assert counts["source_gt_target_annotations_excluded"] == 0
+    assert counts["eligible_target_bbox_width_lt_1px"] == 1
+    assert counts["eligible_target_bbox_height_lt_1px"] == 0
+    assert counts["source_gt_targets_by_footprint_bin"]["small"] == 1
 
 
 def test_evidence_files_are_immutable(tmp_path):
@@ -262,19 +367,47 @@ def test_reassigned_groups_preserve_paired_support_counts(tmp_path):
     assert report["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
 
 
-def test_off_grid_bbox_cannot_create_false_paired_support(tmp_path):
+def test_missing_and_malformed_bbox_are_distinct_exclusions(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["annotations"][0].pop("bbox")
+    source["annotations"][1]["bbox"] = [0, 0, "20", 20]
+    write_json(train, source)
+    proc, output = run(tmp_path, train, validation)
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert counts["source_gt_target_annotations_total"] == 2
+    assert counts["source_gt_target_annotations_eligible"] == 0
+    assert counts["source_gt_target_annotations_excluded"] == 2
+    assert counts["source_gt_target_exclusions_by_reason"]["missing_bbox"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["malformed_bbox"] == 1
+    assert counts["source_gt_target_annotation_field_presence"]["bbox"] == {
+        "present": 1, "absent": 1,
+    }
+
+
+def test_off_grid_bbox_is_reported_and_cannot_create_paired_support(tmp_path):
     train, validation = dataset(tmp_path)
     source = json.loads(train.read_text(encoding="utf-8"))
     # This invalid reference-sized car must never establish paired support.
     source["annotations"][1]["bbox"] = [10000, 10000, 20, 20]
     write_json(train, source)
     proc, output = run(tmp_path, train, validation)
-    assert proc.returncode != 0
-    assert "outside COCO image grid" in proc.stderr
-    assert not output.exists()
+    assert proc.returncode == 0, proc.stderr
+    report = json.loads(output.read_text(encoding="utf-8"))
+    counts = report["per_split"]["train"]
+    assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    assert counts["source_gt_target_annotations_excluded"] == 1
+    assert counts["source_gt_target_exclusions_by_reason"]["outside_export_grid"] == 1
+    assert counts["source_gt_targets_by_footprint_bin"] == {
+        "small": 1, "intermediate": 0, "reference": 0,
+    }
+    assert counts["paired_small_reference_video_proxy_groups"] == 0
 
 
-def test_reject_out_of_grid_extent_and_negative_origin(tmp_path):
+def test_out_of_grid_extent_and_negative_origin_are_counted(tmp_path):
     train, validation = dataset(tmp_path)
     for i, bbox in enumerate((
         [-1, 0, 4, 4],
@@ -286,9 +419,13 @@ def test_reject_out_of_grid_extent_and_negative_origin(tmp_path):
         source["annotations"][0]["bbox"] = bbox
         modified = write_json(tmp_path / f"off-grid-{i}.json", source)
         proc, output = run(tmp_path, modified, validation, name=f"report-{i}.json")
-        assert proc.returncode != 0
-        assert "outside COCO image grid" in proc.stderr
-        assert not output.exists()
+        assert proc.returncode == 0, proc.stderr
+        report = json.loads(output.read_text(encoding="utf-8"))
+        counts = report["per_split"]["train"]
+        assert report["status"] == "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+        assert counts["source_gt_target_exclusions_by_reason"]["outside_export_grid"] == 1
+        assert counts["source_gt_target_annotations_excluded"] == 1
+        assert not report["target_annotation_evaluation_eligible"]
 
 
 def test_missing_or_invalid_image_dimensions_fail_closed(tmp_path):
@@ -317,8 +454,7 @@ def test_bbox_exactly_on_image_boundary_is_eligible(tmp_path):
     assert report["per_split"]["train"]["paired_small_reference_video_proxy_groups"] == 1
 
 
-def test_flir_multipart_zip_extracts_only_train_val_metadata(tmp_path):
-    train, validation = dataset(tmp_path)
+def write_multipart_parts(tmp_path, train, validation, *, omit_train_image=None):
     archive_file = tmp_path / "FLIR_ADAS_v2.zip"
     with zipfile.ZipFile(
         archive_file, "w", compression=zipfile.ZIP_DEFLATED
@@ -328,7 +464,21 @@ def test_flir_multipart_zip_extracts_only_train_val_metadata(tmp_path):
             validation, arcname="FLIR_ADAS_v2/images_thermal_val/coco.json"
         )
         archive.writestr("FLIR_ADAS_v2/images_thermal_test/coco.json", "{}")
-        archive.writestr("FLIR_ADAS_v2/images_thermal_train/thermal.jpg", b"pixel")
+        for index in range(1, 4):
+            name = f"train-{index}.jpg"
+            if name != omit_train_image:
+                archive.writestr(
+                    f"FLIR_ADAS_v2/images_thermal_train/data/{name}", b"pixel"
+                )
+        for index in range(1, 3):
+            archive.writestr(
+                f"FLIR_ADAS_v2/images_thermal_val/data/val-{index}.jpg",
+                b"pixel",
+            )
+        # The test member is deliberately present but must not be audited or opened.
+        archive.writestr(
+            "FLIR_ADAS_v2/images_thermal_test/data/test-only.jpg", b"test"
+        )
     payload = archive_file.read_bytes()
     for index in range(12):
         start = len(payload) * index // 12
@@ -337,20 +487,30 @@ def test_flir_multipart_zip_extracts_only_train_val_metadata(tmp_path):
             payload[start:end]
         )
 
-    output = tmp_path / "p01_evidence"
+
+def run_multipart_reader(tmp_path, output):
     script = (Path(__file__).resolve().parents[1]
               / "publications/P01/analyses/read_flir_multipart_coco.py")
-    command = [
+    return subprocess.run([
         sys.executable, str(script), "--parts-dir", str(tmp_path),
         "--output-dir", str(output),
-    ]
-    proc = subprocess.run(command, capture_output=True, text=True, check=False)
+    ], capture_output=True, text=True, check=False)
+
+
+def test_flir_multipart_zip_audits_train_val_references_without_reading_images(tmp_path):
+    train, validation = dataset(tmp_path)
+    write_multipart_parts(tmp_path, train, validation)
+    output = tmp_path / "p01_evidence"
+    proc = run_multipart_reader(tmp_path, output)
     assert proc.returncode == 0, proc.stderr
     result = json.loads(proc.stdout[proc.stdout.index("{"):])
     assert result["status"] == "PROVISIONAL_VIDEO_PROXY_SPLIT"
-    assert result["train_frames"] == 3
-    assert result["validation_frames"] == 2
-    assert result["validation_paired_video_proxy_groups"] == 0
+    assert result["image_reference_audit_status"] == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    assert result["train_coco_image_records"] == 3
+    assert result["train_archive_image_members"] == 3
+    assert result["validation_coco_image_records"] == 2
+    assert result["validation_archive_image_members"] == 2
+    assert result["image_bytes_read"] is False
     assert result["heldout_opened"] is False
     assert result["detector_executed"] is False
     assert {path.name for path in output.iterdir()} == {
@@ -361,9 +521,71 @@ def test_flir_multipart_zip_extracts_only_train_val_metadata(tmp_path):
     assert len(evidence["parts"]) == 12
     assert all(len(part["sha256"]) == 64 for part in evidence["parts"])
     assert evidence["images_extracted"] is False
-    assert evidence["heldout_opened"] is False
-    second = subprocess.run(
-        command, capture_output=True, text=True, check=False
-    )
+    assert evidence["image_bytes_read"] is False
+    assert evidence["image_reference_audit_status"] == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    assert evidence["image_member_audit"]["train"]["resolved_coco_file_name_records"] == 3
+    assert evidence["image_member_audit"]["validation"]["resolved_coco_file_name_records"] == 2
+    assert evidence["image_member_audit"]["train"]["unreferenced_archive_image_members"] == 0
+    assert evidence["image_member_audit"]["train"][
+        "duplicate_resolved_archive_member_references"
+    ] == 0
+    second = run_multipart_reader(tmp_path, output)
     assert second.returncode != 0
     assert "output exists" in second.stderr.lower()
+
+
+def test_flir_multipart_zip_blocks_traversal_file_name(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["images"][1]["file_name"] = "../train-2.jpg"
+    write_json(train, source)
+    write_multipart_parts(tmp_path, train, validation)
+    output = tmp_path / "p01_evidence_traversal"
+    proc = run_multipart_reader(tmp_path, output)
+    assert proc.returncode == 0, proc.stderr
+    evidence = json.loads((output / "source_manifest.json").read_text())
+    audit = evidence["image_member_audit"]["train"]
+    assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    assert audit["invalid_coco_file_name_records"] == 1
+    assert audit["missing_coco_file_name_records"] == 0
+    assert evidence["image_bytes_read"] is False
+    assert evidence["heldout_opened"] is False
+
+
+def test_flir_multipart_zip_blocks_two_records_resolving_to_one_image(tmp_path):
+    train, validation = dataset(tmp_path)
+    source = json.loads(train.read_text(encoding="utf-8"))
+    source["images"][1]["file_name"] = "train-1.jpg"
+    write_json(train, source)
+    write_multipart_parts(tmp_path, train, validation)
+    output = tmp_path / "p01_evidence_duplicate_reference"
+    proc = run_multipart_reader(tmp_path, output)
+    assert proc.returncode == 0, proc.stderr
+    evidence = json.loads((output / "source_manifest.json").read_text())
+    audit = evidence["image_member_audit"]["train"]
+    assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    assert audit["duplicate_resolved_archive_member_references"] == 1
+    assert audit["resolved_coco_file_name_records"] == 3
+    assert audit["unreferenced_archive_image_members"] == 1
+    assert evidence["image_bytes_read"] is False
+    assert evidence["heldout_opened"] is False
+
+
+def test_flir_multipart_zip_blocks_missing_coco_image_member(tmp_path):
+    train, validation = dataset(tmp_path)
+    write_multipart_parts(
+        tmp_path, train, validation, omit_train_image="train-2.jpg"
+    )
+    output = tmp_path / "p01_evidence_missing"
+    proc = run_multipart_reader(tmp_path, output)
+    assert proc.returncode == 0, proc.stderr
+    evidence = json.loads((output / "source_manifest.json").read_text())
+    assert evidence["image_reference_audit_status"] == "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    assert evidence["image_member_audit"]["train"]["missing_coco_file_name_records"] == 1
+    assert evidence["image_member_audit"]["train"]["resolved_coco_file_name_records"] == 2
+    assert (
+        evidence["image_member_audit"]["validation"]["status"]
+        == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+    )
+    assert evidence["image_bytes_read"] is False
+    assert evidence["heldout_opened"] is False

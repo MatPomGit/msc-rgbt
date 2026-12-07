@@ -7,15 +7,16 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \usepackage{booktabs}
+\usepackage{graphicx}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
 \author{Mateusz Pomianek}
-\date{Version 0.4.0 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
+\date{Version 0.4.5 -- 4 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Thermal object detectors are evaluated on targets that occupy different areas of the image, but the size of a supplied bounding box is not a direct measurement of native optical resolution. This prospective study will estimate the association between source-annotated long-wave infrared (LWIR) car footprint and localization-qualified detection recall at a validation-locked false-alert operating point. The candidate footprint proxy is \(s=\sqrt{wh}\), calculated from COCO \texttt{xywh} boxes on the declared export grid, with candidate strata below 8 pixels, from 8 to below 16 pixels, and at least 16 pixels. A fixed detector will be compared with the existing source annotations using same-class one-to-one matching at IoU \(\geq 0.50\). A confidence threshold will be selected on validation data only under a candidate ceiling of 0.10 unmatched detections per source-labelled frame; it will not be retuned on the untouched test set. The primary candidate contrast is an equally weighted acquisition-level difference in recall between the small and reference strata, but only if authentic independent acquisition identifiers and adequate paired-bin support are verified. Otherwise, results will be descriptive and relative to the supplied labels. No empirical detector results are currently available. Dataset rights, release identity, checkpoint lineage, acquisition independence and the artifact-specific protocol freeze remain outstanding. The study does not claim causal pixel effects, native optical limits, physical detection range or robot deployment performance.
+Thermal object detectors are evaluated on targets that occupy different areas of the image, but the size of a supplied bounding box is not a direct measurement of native optical resolution. This prospective study will estimate the association between source-annotated long-wave infrared (LWIR) car footprint and localization-qualified detection recall at a validation-locked false-alert operating point. The candidate footprint proxy is \(s=\sqrt{wh}\), calculated from COCO \texttt{xywh} boxes on the declared export grid, with candidate strata below 8 pixels, from 8 to below 16 pixels, and at least 16 pixels. A fixed detector will be compared with the existing source annotations using same-class one-to-one matching at IoU \(\geq 0.50\). A confidence threshold will be selected on validation data only under a candidate ceiling of 0.10 unmatched detections per source-labelled frame; it will not be retuned on the untouched test set. The primary candidate contrast is an equally weighted acquisition-level difference in recall between the small and reference strata, but only if authentic independent acquisition identifiers and adequate paired-bin support are verified. Otherwise, results will be descriptive and relative to the supplied labels. No admitted empirical detector results are currently available. Dataset rights, release identity, checkpoint lineage, acquisition independence and the artifact-specific protocol freeze remain outstanding. The study does not claim causal pixel effects, native optical limits, physical detection range or robot deployment performance.
 \end{abstract}
 
 \section{Introduction}
@@ -24,11 +25,15 @@ Small thermal targets are difficult to localize because their image representati
 The candidate contribution of this study is a validation-locked, source-ground-truth-relative operating envelope for a fixed LWIR car detector, reported across predefined source-annotated footprint strata. The operating point is defined using apparent unmatched detections per all source-labelled frames, including frames with no supplied car annotation. Such frames are reference-negative under the selected annotation release; they are not independently certified object-free. The work is motivated by mobile-robot perception, but no navigation, control or robot-deployment outcome is measured.
 
 \section{Related work and novelty boundary}
-Long-range thermal target detection has been studied under data-limited conditions, including work using restricted receptive fields \cite{poster2023}. The RGBT-Tiny benchmark and its baselines address visible-thermal tiny-object detection \cite{ying2024}; RAPT-Net provides a further recent tiny-target detection reference \cite{rapt2026}. These works establish that small-target performance is an active research area. Consequently, neither the use of footprint strata nor a focus on small thermal objects is claimed as novel by itself.
+Poster et al. \cite{poster2023} studied long-range ground-based thermal vehicle detection with restricted receptive fields and evaluated on the DSIAC automated target recognition dataset. This work establishes a direct precedent for thermal vehicle detection under small-target and data-limited conditions, although it does not evaluate the FLIR ADAS v2 source used as the candidate P01 benchmark.
 
-Zhu et al. \cite{tclnet2026} introduced TCLNet, combining a Thermal Contrast Encoder with Thermal-Guided Cross-Feature Attention in a lightweight YOLO12n-derived architecture. Their converted FLIR\_2 dataset contains ten classes and uses a newly created approximate 7:2:1 training-validation-test split, rather than the official dataset partitions. The study reports 45.4\% mAP50 on FLIR\_2. These figures are not a direct P01 baseline: the converted dataset, class set, partition and metric differ from the candidate single-class source-grid analysis proposed here.
+Scale-stratified detection metrics and false-positive-per-image operating measures are also established in thermal detection. You et al. \cite{you2022} report size-specific AP and log-average miss rate over false positives per image (FPPI), defining FPPI as the number of false positives divided by the number of images. In a frame-based dataset, FP per frame is the corresponding operational quantity when one image represents one frame. P01 therefore does not propose FPPI or footprint-stratified AP as new metrics.
 
-The candidate distinction for P01 is narrower than a new detector architecture. It is the combination of (a) a validation-locked false-alert operating point, (b) localization-qualified recall by source-annotated footprint, and (c) explicit reporting of source-label denominators and acquisition-level limitations. Whether this constitutes a sufficiently novel and useful contribution for the intended journal remains unverified and requires independent review before submission.
+The RGBT-Tiny benchmark contains 115 paired sequences, approximately 93,000 frames and 1.2 million annotations across seven categories and eight scene types; more than 81\% of its targets are smaller than \(16\times16\) pixels \cite{ying2024}. The benchmark also introduces a scale-adaptive fitness measure. RAPT-Net \cite{rapt2026} subsequently evaluates scale-specific AP on RGBT-Tiny, including extremely tiny, tiny and small target bands corresponding approximately to 1--8, 8--16 and 16--32 pixels. It re-partitions the sequences into training, validation and test subsets and uses the scale-adaptive fitness measure. Thus neither the 8/16-pixel breakpoints nor scale-specific small-target reporting is claimed as novel in P01. These multimodal aerial benchmarks nevertheless differ from the proposed single-modality, ground-based FLIR ADAS v2 car analysis.
+
+Zhu et al. \cite{tclnet2026} introduced TCLNet, combining a Thermal Contrast Encoder with Thermal-Guided Cross-Feature Attention in a lightweight YOLO12n-derived architecture. Their converted FLIR\_2 dataset contains ten classes and uses a newly created approximate 7:2:1 training-validation-test split, rather than the official dataset partitions. The study reports 45.4\% mAP50 on FLIR\_2. This is the closest recent dataset-level comparator identified here, but it is not a direct P01 baseline: the converted dataset, class set, partition, detector and metric differ from the candidate single-class source-GT-relative analysis. The paper also states that access to FLIR ADAS v2 requires registration and acceptance of the provider's applicable terms; it does not establish the terms accepted for the local P01 archive.
+
+The candidate P01 contribution is therefore deliberately narrow: an empirical characterization of single-class car detection on a specified FLIR ADAS v2 release, relative to its supplied annotations, with one operating threshold selected on validation under a declared apparent FP/frame budget and recall reported by source-export footprint. It is not a new detector architecture, a new FPPI metric, or a new scale-binning scheme. On the evidence currently available, this is a possible dataset-specific benchmark contribution rather than an established methodological novelty. Its sufficiency for the intended journal remains unverified and requires independent review; if no distinct empirical contribution is demonstrated, the paper should be reframed, incorporated into a broader study, or stopped before submission.
 
 \section{Research question and candidate hypotheses}
 The primary research question is: among eligible source-labelled LWIR car instances, how does localization-qualified detection recall vary across predefined COCO export-grid footprint strata at one validation-selected false-alert operating point?
@@ -48,7 +53,9 @@ RGB comparison and cross-modal fusion are outside the current Tier A scope. Nati
 \subsection{Candidate source and rights}
 FLIR ADAS v2 is the candidate LWIR source because it provides existing object annotations and thermal imagery. The exact release, local archive identity and dataset-specific terms applicable to the local copy have not yet been authenticated. The public manufacturer portal requires registration, and the published literature states that access requires acceptance of provider terms. This does not substitute for the binding agreement and acceptance record applicable to the local archive. No real-data experiment is authorized until those records are recovered and the permitted research and publication scope is confirmed.
 
-The manufacturer currently lists 9,711 thermal still images for training and validation \cite{flirportal}. A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a new 8,321/2,377/1,188 partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
+The current manufacturer specification lists 26,442 fully annotated frames and 520,000 bounding-box annotations across 15 categories. It identifies 9,711 thermal and 9,233 visible training/validation images, plus 7,498 video frames recorded at 24 Hz \cite{flirportal}. The page specifies a Tau 2 thermal camera with a 640-by-512 detector, 13 mm f/1.0 optics, and both 14-bit pre-AGC TIFF and 8-bit AGC JPEG exports. The current P01 baseline accepts only 8-bit grayscale JPEG/PNG; it does not ingest raw TIFF. Accordingly, the candidate Tier A estimand concerns the supplied COCO export grid and that specific image representation, not native optical resolution. These provider-level specifications do not authenticate the local archive revision or the transformation between original sensor coordinates and supplied COCO boxes.
+
+A 2026 publication reports a converted FLIR\_2 version containing 11,886 images with a newly created 8,321/2,377/1,188 training/validation/test partition. These figures describe different published representations and do not authenticate the local archive. Release-specific file hashes, annotation hashes and image-member coverage must be verified before data admission.
 
 \subsection{Target and annotation convention}
 The candidate primary category is \texttt{car}. Category IDs and names will be taken from the exact source COCO files; no silent category aliases or merges are permitted. The preflight requires each selected target annotation to contain an explicit valid \texttt{iscrowd} flag. A missing value is not inferred to mean non-crowd. The optional \texttt{ignore} field is reported separately; supplied true or invalid values block evaluation. Its absence is not inferred to mean false, and its source-specific semantics must be documented before real-data admission. Missing, malformed, nonpositive and out-of-grid boxes are reported as distinct exclusions. Positive-area subpixel boxes are retained under the current candidate protocol and reported separately by width and height.
@@ -71,7 +78,7 @@ These are export-grid strata. They must not be described as native focal-plane p
 \subsection{Split, grouping and checkpoint lineage}
 Train, validation and test roles must be bound to exact annotation and archive hashes. The detector checkpoint must have a documented training-data lineage and must not have been trained on the validation or held-out groups used for its evaluation. The source \texttt{video\_id}, where present, is only a grouping proxy; it does not prove independent acquisition sessions. Missing or contradictory identifiers block a group-disjoint confirmatory split. If authentic acquisition/session identifiers cannot be verified, no acquisition-level p-value or cluster confidence interval is reported.
 
-The held-out test set remains unopened until the corresponding source, checkpoint, split, threshold and numerical analysis decisions are recorded in an artifact-specific author-approved \texttt{FROZEN} record. A code commit, editable record or green software test does not authenticate that approval.
+No test annotation JSON has been parsed for scientific analysis and no detector inference or model selection has been performed on test data. A historical local archive-integrity report records \texttt{full\_zip\_crc=PASS}; the audit implementation's full-CRC option calls \texttt{ZipFile.testzip()}, which traverses ZIP entries to verify CRC. Thus any held-out members present in the archive were read at byte level for integrity, although test annotations were not parsed and image files were not decoded for scientific analysis. The holdout is analytically unused, not literally unopened. This historical integrity scan must be disclosed; it does not authorize threshold selection, model selection or inference from test content. The test annotations remain closed until the corresponding source, checkpoint, split, threshold and numerical analysis decisions are recorded in an artifact-specific author-approved \texttt{FROZEN} record. A code commit, editable record or green software test does not authenticate that approval.
 
 \subsection{Matching and operating point}
 Predictions and reference boxes will be evaluated on the same declared image coordinate grid. Matching is same-class and one-to-one, with IoU \(\geq0.50\); deterministic score ordering resolves competing predictions. Unmatched predictions count as apparent false positives relative to the supplied labels. The false-alert denominator is all selected source-labelled frames, including reference-negative frames.
@@ -87,7 +94,54 @@ The reproducibility record must include source release and terms evidence, archi
 The current state is \texttt{CONDITIONAL\_DESIGN / UNFROZEN / G01 BLOCKED}. Engineering tests validate software contracts only. They do not establish dataset rights, annotation completeness, authentic acquisition independence, checkpoint lineage, native geometry or empirical detector performance.
 
 \section{Results}
-No empirical detector results are available. Results, uncertainty intervals and figures will be added only after lawful data admission, execution of the documented validation workflow, an artifact-specific author-approved protocol freeze and any required independent methodological review. Simulated tests and code CI are not experimental findings.
+No admitted empirical detector results are currently available. Scientific
+results require lawful data admission, execution of the documented workflow,
+an artifact-specific author-approved protocol freeze where applicable and
+independent methodological review. Simulated tests and code CI are not
+experimental findings.
+\ifdefined\PoneLocalResults
+  \input{p01-results.tex}
+\fi
+
+\subsection{Historical source-composition feasibility}
+The operator-reported annotation census of 21 November 2026 (repository issue
+\href{https://github.com/MatPomGit/msc-rgbt/issues/55}{\#55}) provides the
+pre-detector descriptive counts in Table~\ref{tab:historical-census}. These are
+historical source-label counts, not a release-admitted eligible denominator.
+The current stricter annotation and image-member preflight has not been
+executed on the local archive.
+
+\begin{table}[htbp]
+\centering
+\caption{Historical operator-reported train and validation composition.
+Percentages in the footprint rows use the respective total car annotation
+counts; video identifiers are unverified acquisition proxies.}
+\label{tab:historical-census}
+\small
+\begin{tabular}{lrr}
+\toprule
+Quantity & Train & Validation \\
+\midrule
+Source frames & 10742 & 1144 \\
+Car annotations & 73623 & 7133 \\
+Small (\(s<8\)) & 7703 (10.46\%) & 491 (6.88\%) \\
+Intermediate (\(8\leq s<16\)) & 17753 (24.11\%) & 1698 (23.80\%) \\
+Reference (\(s\geq16\)) & 48167 (65.42\%) & 4944 (69.31\%) \\
+Reference-negative frames & 918 & 97 \\
+Video-ID proxy groups & 133 & 17 \\
+Proxy groups with both extreme bins & 122 & 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The small-target share is 3.58 percentage points lower in validation than
+training. This composition difference motivates reporting footprint-specific
+denominators alongside aggregate recall, but does not establish a statistically
+significant distribution shift or a detector generalization effect. Conditional
+on all 1144 validation frames remaining eligible, the proposed 0.10 apparent
+FP/frame budget would permit at most 114 unmatched detections. This is an
+arithmetic constraint, not an observed detector result or a population error
+bound.
 
 \section{Limitations}
 The primary endpoint is relative to supplied annotations and can be affected by incomplete labels, annotation conventions, target occlusion, source selection and domain composition. The COCO export-grid footprint is not a physical sensor measurement. Video identifiers may not represent independent acquisitions. The proposed operating budget is not yet author-approved. A successful Tier A analysis would not identify causal optical limits, calibrated detection range, native pixel pitch effects or robot-deployment performance.
@@ -98,10 +152,12 @@ This manuscript defines a prospective source-GT-relative evaluation of LWIR car 
 \section{Data and code availability}
 The candidate dataset is distributed through the official Teledyne FLIR access portal and is subject to provider terms. The exact applicable agreement and local acceptance record have not yet been verified; no raw dataset redistribution is proposed. Analysis code and provenance contracts are maintained in \texttt{MatPomGit/msc-rgbt}. Public result artifacts will be limited to permitted, redacted summaries after the relevant evidence and author gates pass.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
 \bibitem{flirportal} Teledyne FLIR. (n.d.). \textit{ADAS dataset}. Retrieved December 4, 2026, from \url{https://oem.flir.com/solutions/automotive/adas-dataset-form/}.
 
 \bibitem{poster2023} Poster, D., Hu, S., \& Nasrabadi, N. M. (2023). Long-range thermal target detection in data-limited settings using restricted receptive fields. \textit{Sensors}, 23(18), 7806. \url{https://doi.org/10.3390/s23187806}.
+
+\bibitem{you2022} You, S., Ji, Y., Liu, S., Mei, C., Yao, X., \& Feng, Y. (2022). A thermal infrared pedestrian-detection method for edge computing devices. \textit{Sensors}, 22(17), 6710. \url{https://doi.org/10.3390/s22176710}.
 
 \bibitem{ying2024} Ying, X., Xiao, C., Li, R., He, X., Li, B., Cao, X., Li, Z., Wang, Y., Hu, M., Xu, Q., Lin, Z., Li, M., Zhou, S., An, W., Sheng, W., \& Liu, L. (2024). Visible-thermal tiny object detection: A benchmark dataset and baselines. \textit{arXiv preprint arXiv:2406.14482}. \url{https://doi.org/10.48550/arXiv.2406.14482}.
 

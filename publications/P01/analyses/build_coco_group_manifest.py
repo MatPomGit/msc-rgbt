@@ -18,6 +18,11 @@ from run_coco_reference import digest, source_group
 
 MAX_COCO_BYTES = 256 * 1024 * 1024
 BINS = ("small", "intermediate", "reference")
+EXCLUSION_REASONS = (
+    "iscrowd", "ignore", "missing_iscrowd_flag",
+    "invalid_iscrowd_flag", "invalid_ignore_flag",
+    "missing_bbox", "malformed_bbox", "nonpositive_bbox", "outside_export_grid",
+)
 
 
 def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], dict]:
@@ -31,11 +36,23 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
     categories = coco.get("categories")
     if not all(isinstance(x, list) for x in (images, objects, categories)):
         raise ValueError("Expected COCO images, annotations, categories arrays")
-    chosen = [cat["id"] for cat in categories
-              if isinstance(cat, dict) and cat.get("name") == class_name]
-    if len(chosen) != 1:
+
+    category_map = {}
+    category_names = set()
+    for category in categories:
+        if (not isinstance(category, dict)
+                or type(category.get("id")) is not int
+                or not isinstance(category.get("name"), str)
+                or not category["name"].strip()):
+            raise ValueError("Malformed source COCO category")
+        category_id, name = category["id"], category["name"]
+        if category_id in category_map or name in category_names:
+            raise ValueError("Duplicate source COCO category ID or name")
+        category_map[category_id] = name
+        category_names.add(name)
+    if sum(name == class_name for name in category_map.values()) != 1:
         raise ValueError("Exactly one source category must match the target class")
-    category_id = chosen[0]
+
     frames = {}
     for image in images:
         image_id = image.get("id")
@@ -45,8 +62,6 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             group = source_group(image)
         except ValueError:
             group = None
-        # Export-grid validity is necessary before source GT may contribute
-        # to size-bin or paired-video feasibility denominators.
         width, height = image.get("width"), image.get("height")
         if (type(width) is not int or type(height) is not int
                 or width <= 0 or height <= 0):
@@ -57,8 +72,25 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
             "original_split": source_split,
             "width": width,
             "height": height,
+            "annotation_counts_by_category": Counter(),
+            "target_annotation_count": 0,
+            "eligible_target_annotation_count": 0,
+            "eligible_target_bbox_width_lt_1px": 0,
+            "eligible_target_bbox_height_lt_1px": 0,
+            "excluded_target_annotation_count": 0,
+            "target_exclusions_by_reason": Counter({
+                reason: 0 for reason in EXCLUSION_REASONS
+            }),
+            "target_annotation_field_presence": Counter({
+                field: 0 for field in ("bbox", "iscrowd", "ignore")
+            }),
+            "target_annotation_flag_values": {
+                flag: Counter({"true": 0, "false": 0, "invalid": 0})
+                for flag in ("iscrowd", "ignore")
+            },
             "bins": Counter(),
         }
+
     seen_annotation_ids = set()
     for ann in objects:
         if (not isinstance(ann, dict)
@@ -66,38 +98,75 @@ def _load(path: Path, class_name: str, source_split: str) -> tuple[list[dict], d
                 or ann["image_id"] not in frames
                 or type(ann.get("category_id")) is not int):
             raise ValueError("Malformed or orphan annotation")
-        # COCO annotation IDs identify GT records across every category.
-        # Missing, null, non-integer or repeated IDs make the source count
-        # ambiguous, even if the selected target class appears unaffected.
+        if ann["category_id"] not in category_map:
+            raise ValueError("Annotation references unknown source category")
         annotation_id = ann.get("id")
         if type(annotation_id) is not int or annotation_id in seen_annotation_ids:
             raise ValueError("Missing, invalid or repeated COCO annotation ID")
         seen_annotation_ids.add(annotation_id)
-        if ann.get("category_id") != category_id:
+
+        frame = frames[ann["image_id"]]
+        category_name = category_map[ann["category_id"]]
+        frame["annotation_counts_by_category"][category_name] += 1
+        if category_name != class_name:
             continue
-        if ann.get("iscrowd", 0) or ann.get("ignore", 0):
-            raise ValueError("Target class crowd/ignore needs a frozen rule")
+
+        frame["target_annotation_count"] += 1
+        reasons = []
+        for field in ("bbox", "iscrowd", "ignore"):
+            frame["target_annotation_field_presence"][field] += field in ann
+        for flag in ("iscrowd", "ignore"):
+            if flag not in ann:
+                if flag == "iscrowd":
+                    reasons.append("missing_iscrowd_flag")
+                continue
+            value = ann[flag]
+            if type(value) not in (int, bool) or value not in (0, 1, False, True):
+                reasons.append(f"invalid_{flag}_flag")
+                frame["target_annotation_flag_values"][flag]["invalid"] += 1
+            elif value:
+                reasons.append(flag)
+                frame["target_annotation_flag_values"][flag]["true"] += 1
+            else:
+                frame["target_annotation_flag_values"][flag]["false"] += 1
+
         bbox = ann.get("bbox")
-        if (not isinstance(bbox, list) or len(bbox) != 4
-                or any(type(x) not in (int, float) or not math.isfinite(x)
-                       for x in bbox)
-                or bbox[2] <= 0 or bbox[3] <= 0):
-            raise ValueError("Malformed selected source bbox")
-        x, y, width, height = bbox
-        image = frames[ann["image_id"]]
-        if (x < 0 or y < 0
-                or x + width > image["width"]
-                or y + height > image["height"]):
-            raise ValueError("Selected source bbox outside COCO image grid")
+        if "bbox" not in ann:
+            reasons.append("missing_bbox")
+        elif (not isinstance(bbox, list) or len(bbox) != 4
+              or any(type(value) not in (int, float) or not math.isfinite(value)
+                     for value in bbox)):
+            reasons.append("malformed_bbox")
+        else:
+            x, y, width, height = bbox
+            if width <= 0 or height <= 0:
+                reasons.append("nonpositive_bbox")
+            elif (x < 0 or y < 0
+                  or x + width > frame["width"]
+                  or y + height > frame["height"]):
+                reasons.append("outside_export_grid")
+
+        if reasons:
+            frame["excluded_target_annotation_count"] += 1
+            for reason in set(reasons):
+                frame["target_exclusions_by_reason"][reason] += 1
+            continue
+
+        frame["eligible_target_annotation_count"] += 1
+        frame["eligible_target_bbox_width_lt_1px"] += width < 1
+        frame["eligible_target_bbox_height_lt_1px"] += height < 1
         footprint = math.sqrt(width * height)
         name = ("small" if footprint < 8 else
                 "intermediate" if footprint < 16 else "reference")
-        frames[ann["image_id"]]["bins"][name] += 1
+        frame["bins"][name] += 1
+
     return list(frames.values()), {
         "sha256": digest(path),
         "image_count": len(images),
-        "selected_target_count": sum(sum(f["bins"].values())
-                                     for f in frames.values()),
+        "category_map": [
+            {"id": category_id, "name": category_map[category_id]}
+            for category_id in sorted(category_map)
+        ],
     }
 
 
@@ -115,6 +184,8 @@ def prepare(train: Path, validation: Path, class_name: str,
         raise ValueError("Train and validation COCO inputs must differ")
     first, train_source = _load(train, class_name, "train")
     second, validation_source = _load(validation, class_name, "validation")
+    if train_source["category_map"] != validation_source["category_map"]:
+        raise ValueError("Train and validation source category maps differ")
     frames = first + second
     known_groups = sorted({f["group_id"] for f in frames if f["group_id"] is not None})
     missing = sum(f["group_id"] is None for f in frames)
@@ -145,18 +216,81 @@ def prepare(train: Path, validation: Path, class_name: str,
             if (assignments[f["group_id"]] if mode == "propose" and
                 f["group_id"] in assignments else f["original_split"]) == name
         ]
+        category_counts = Counter()
+        exclusions = Counter({reason: 0 for reason in EXCLUSION_REASONS})
+        field_presence = Counter({
+            field: 0 for field in ("bbox", "iscrowd", "ignore")
+        })
+        flag_values = {
+            flag: Counter({"true": 0, "false": 0, "invalid": 0})
+            for flag in ("iscrowd", "ignore")
+        }
+        for frame in selected:
+            category_counts.update(frame["annotation_counts_by_category"])
+            exclusions.update(frame["target_exclusions_by_reason"])
+            field_presence.update(frame["target_annotation_field_presence"])
+            for flag in ("iscrowd", "ignore"):
+                flag_values[flag].update(
+                    frame["target_annotation_flag_values"][flag]
+                )
         per_split[name] = {
             "frames": len(selected),
             "source_reference_negative_frames": sum(
-                not f["bins"] for f in selected
+                f["target_annotation_count"] == 0 for f in selected
             ),
             "source_reference_negative_groups": len({
                 f["group_id"] for f in selected
-                if not f["bins"] and f["group_id"] is not None
+                if f["target_annotation_count"] == 0 and f["group_id"] is not None
             }),
             "source_reference_positive_frames": sum(
-                bool(f["bins"]) for f in selected
+                f["target_annotation_count"] > 0 for f in selected
             ),
+            "eligible_source_gt_positive_frames": sum(
+                f["eligible_target_annotation_count"] > 0 for f in selected
+            ),
+            "frames_with_excluded_target_annotations": sum(
+                f["excluded_target_annotation_count"] > 0 for f in selected
+            ),
+            "frames_with_only_excluded_target_annotations": sum(
+                f["target_annotation_count"] > 0
+                and f["eligible_target_annotation_count"] == 0
+                and f["excluded_target_annotation_count"] > 0
+                for f in selected
+            ),
+            "source_annotation_counts_by_category": {
+                category["name"]: category_counts[category["name"]]
+                for category in train_source["category_map"]
+            },
+            "source_gt_target_annotations_total": sum(
+                f["target_annotation_count"] for f in selected
+            ),
+            "source_gt_target_annotations_eligible": sum(
+                f["eligible_target_annotation_count"] for f in selected
+            ),
+            "source_gt_target_annotations_excluded": sum(
+                f["excluded_target_annotation_count"] for f in selected
+            ),
+            "eligible_target_bbox_width_lt_1px": sum(
+                f["eligible_target_bbox_width_lt_1px"] for f in selected
+            ),
+            "eligible_target_bbox_height_lt_1px": sum(
+                f["eligible_target_bbox_height_lt_1px"] for f in selected
+            ),
+            "source_gt_target_exclusions_by_reason": {
+                reason: exclusions[reason] for reason in EXCLUSION_REASONS
+            },
+            "source_gt_target_annotation_field_presence": {
+                field: {
+                    "present": field_presence[field],
+                    "absent": sum(
+                        frame["target_annotation_count"] for frame in selected
+                    ) - field_presence[field],
+                }
+                for field in ("bbox", "iscrowd", "ignore")
+            },
+            "source_gt_target_annotation_flag_values": {
+                flag: dict(flag_values[flag]) for flag in ("iscrowd", "ignore")
+            },
             "source_gt_targets_by_footprint_bin": {
                 bin_name: sum(f["bins"][bin_name] for f in selected)
                 for bin_name in BINS
@@ -182,13 +316,65 @@ def prepare(train: Path, validation: Path, class_name: str,
                     "source_video_id": group_id,
                     "frames": 0,
                     "source_reference_negative_frames": 0,
+                    "source_gt_target_annotations_total": 0,
+                    "source_gt_target_annotations_eligible": 0,
+                    "source_gt_target_annotations_excluded": 0,
+                    "eligible_target_bbox_width_lt_1px": 0,
+                    "eligible_target_bbox_height_lt_1px": 0,
+                    "source_gt_target_exclusions_by_reason": {
+                        reason: 0 for reason in EXCLUSION_REASONS
+                    },
+                    "source_gt_target_annotation_field_presence": {
+                        field: {"present": 0, "absent": 0}
+                        for field in ("bbox", "iscrowd", "ignore")
+                    },
+                    "source_gt_target_annotation_flag_values": {
+                        flag: {"true": 0, "false": 0, "invalid": 0}
+                        for flag in ("iscrowd", "ignore")
+                    },
                     "source_gt_targets_by_footprint_bin": {
                         bin_name: 0 for bin_name in BINS
                     },
                 }
             item = grouped[group_id]
             item["frames"] += 1
-            item["source_reference_negative_frames"] += not frame["bins"]
+            item["source_reference_negative_frames"] += (
+                frame["target_annotation_count"] == 0
+            )
+            item["source_gt_target_annotations_total"] += (
+                frame["target_annotation_count"]
+            )
+            item["source_gt_target_annotations_eligible"] += (
+                frame["eligible_target_annotation_count"]
+            )
+            item["source_gt_target_annotations_excluded"] += (
+                frame["excluded_target_annotation_count"]
+            )
+            item["eligible_target_bbox_width_lt_1px"] += (
+                frame["eligible_target_bbox_width_lt_1px"]
+            )
+            item["eligible_target_bbox_height_lt_1px"] += (
+                frame["eligible_target_bbox_height_lt_1px"]
+            )
+            for reason in EXCLUSION_REASONS:
+                item["source_gt_target_exclusions_by_reason"][reason] += (
+                    frame["target_exclusions_by_reason"][reason]
+                )
+            for field in ("bbox", "iscrowd", "ignore"):
+                item["source_gt_target_annotation_field_presence"][field][
+                    "present"
+                ] += frame["target_annotation_field_presence"][field]
+                item["source_gt_target_annotation_field_presence"][field][
+                    "absent"
+                ] += (
+                    frame["target_annotation_count"]
+                    - frame["target_annotation_field_presence"][field]
+                )
+            for flag in ("iscrowd", "ignore"):
+                for value in ("true", "false", "invalid"):
+                    item["source_gt_target_annotation_flag_values"][flag][value] += (
+                        frame["target_annotation_flag_values"][flag][value]
+                    )
             for bin_name in BINS:
                 item["source_gt_targets_by_footprint_bin"][bin_name] += (
                     frame["bins"][bin_name]
@@ -222,7 +408,13 @@ def prepare(train: Path, validation: Path, class_name: str,
             validation_counts["source_reference_negative_groups"] >= 2
         ),
     }
-    if missing:
+    target_excluded = sum(
+        per_split[name]["source_gt_target_annotations_excluded"]
+        for name in per_split
+    )
+    if target_excluded:
+        status = "BLOCKED_TARGET_ANNOTATION_CONVENTION"
+    elif missing:
         status = "BLOCKED_MISSING_OR_NONCANONICAL_GROUPS"
     elif len(known_groups) < 2:
         status = "BLOCKED_INSUFFICIENT_GROUPS"
@@ -237,6 +429,18 @@ def prepare(train: Path, validation: Path, class_name: str,
         "source_video_id": f["group_id"],
         "split": (assignments.get(f["group_id"]) if mode == "propose" and
                   f["group_id"] in assignments else f["original_split"]),
+        "source_gt_target_annotations_total": f["target_annotation_count"],
+        "source_gt_target_annotations_eligible": f["eligible_target_annotation_count"],
+        "source_gt_target_annotations_excluded": f["excluded_target_annotation_count"],
+        "source_gt_target_annotation_field_presence": dict(
+            f["target_annotation_field_presence"]
+        ),
+        "source_gt_target_annotation_flag_values": {
+            flag: dict(f["target_annotation_flag_values"][flag])
+            for flag in ("iscrowd", "ignore")
+        },
+        "eligible_target_bbox_width_lt_1px": f["eligible_target_bbox_width_lt_1px"],
+        "eligible_target_bbox_height_lt_1px": f["eligible_target_bbox_height_lt_1px"],
         "selected_gt_bins": {name: f["bins"][name] for name in BINS},
     } for f in sorted(frames, key=lambda row: row["frame_id"])]
     manifest_sha = hashlib.sha256(
@@ -255,6 +459,30 @@ def prepare(train: Path, validation: Path, class_name: str,
         "heldout_opened": False,
         "release_id_claim": release_id,
         "selected_class": class_name,
+        "source_category_map": train_source["category_map"],
+        "annotation_contract": {
+            "format": "MS COCO JSON",
+            "category_selection": "exact source category name; no aliases or merges",
+            "bbox_encoding": "xywh [x, y, width, height]",
+            "bbox_coordinate_space": "declared COCO image width/height; source export grid",
+            "bbox_eligibility": (
+                "finite numeric values; positive area; fully within declared grid"
+            ),
+            "crowd_ignore_handling": (
+                "iscrowd must be explicitly present and valid; true/invalid "
+                "iscrowd or ignore flags block evaluation; absent optional "
+                "ignore is reported as absent, not as an explicit false"
+            ),
+            "candidate_detection_matching": (
+                "same-class one-to-one IoU >= 0.50 in run_coco_reference.py; "
+                "protocol remains UNFROZEN"
+            ),
+        },
+        "target_annotation_convention_status": (
+            "BLOCKED_TARGET_ANNOTATION_CONVENTION" if target_excluded
+            else "NO_TARGET_EXCLUSIONS_OBSERVED"
+        ),
+        "target_annotation_evaluation_eligible": target_excluded == 0,
         "source_grid": "source_coco_export_unverified",
         "group_basis": "source_video_proxy_unverified",
         "split_mode": mode,
@@ -268,8 +496,8 @@ def prepare(train: Path, validation: Path, class_name: str,
         "source_video_groups_in_both_original_splits": len(existing_overlap),
         "per_split": per_split,
         "validation_threshold_candidate_exposure": validation_threshold_exposure,
-        "validation_threshold_exposure_meets_software_floor": all(
-            validation_threshold_exposure.values()
+        "validation_threshold_exposure_meets_software_floor": (
+            all(validation_threshold_exposure.values()) and target_excluded == 0
         ),
         "implementation_sha256": {
             "manifest_builder": digest(Path(__file__)),
@@ -282,6 +510,11 @@ def prepare(train: Path, validation: Path, class_name: str,
             "Video IDs and archive names are not independently verified acquisitions.",
             "Only train and validation source annotation files were opened.",
             "A proposed reassignment is not safe for an already trained checkpoint.",
+            (
+                "Target crowd/ignore or invalid boxes are counted by reason, "
+                "excluded from footprint bins and block detector evaluation."
+            ),
+            "Frames containing excluded target annotations are not recoded as reference-negative.",
             "No lawful-use, native-optics or scientific G01 approval is implied.",
         ],
     }

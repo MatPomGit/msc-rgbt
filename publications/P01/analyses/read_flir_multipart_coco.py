@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 MAX_JSON_BYTES = 256 * 1024 * 1024
 MEMBERS = {
@@ -121,6 +121,139 @@ def find_unique_member(names: list[str], suffix: str) -> str:
     return candidates[0]
 
 
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
+
+
+def _normalise_file_name(value: object) -> str | None:
+    if (not isinstance(value, str) or not value.strip()
+            or "\\" in value or "\x00" in value
+            or ":" in value or len(value) > 1024):
+        return None
+    if value.startswith("/") or any(
+        part in ("", ".", "..") for part in value.split("/")
+    ):
+        return None
+    return value
+
+
+def audit_image_members(
+    archive_names: list[str], coco_member: str, coco_path: Path, split: str
+) -> dict:
+    """Compare COCO file_name records with ZIP image paths without reading pixels."""
+    split_dir = {
+        "train": "images_thermal_train",
+        "validation": "images_thermal_val",
+    }.get(split)
+    if split_dir is None:
+        raise ValueError(f"Unsupported source split: {split}")
+    suffix = f"{split_dir}/coco.json"
+    if not coco_member.endswith(suffix):
+        raise ValueError(f"Unexpected {split} COCO member path")
+    root_prefix = coco_member[:-len(suffix)]
+    image_prefix = f"{root_prefix}{split_dir}/data/"
+    members = [
+        name for name in archive_names
+        if name.startswith(image_prefix)
+        and PurePosixPath(name).suffix.lower() in IMAGE_SUFFIXES
+        and not name.endswith("/")
+    ]
+    member_counts = {}
+    for name in members:
+        member_counts[name] = member_counts.get(name, 0) + 1
+    member_set = set(members)
+
+    coco = json.loads(coco_path.read_text(encoding="utf-8"))
+    images = coco.get("images") if isinstance(coco, dict) else None
+    if not isinstance(images, list):
+        raise ValueError(f"Malformed COCO images array for {split}")
+
+    file_names = []
+    resolved_members = set()
+    resolved_member_counts = {}
+    resolved = missing = ambiguous = invalid = fallback = 0
+    for image in images:
+        raw = image.get("file_name") if isinstance(image, dict) else None
+        name = _normalise_file_name(raw)
+        if name is None:
+            invalid += 1
+            continue
+        file_names.append(name)
+        if name.startswith(root_prefix) and root_prefix:
+            candidates = [name]
+        elif name.startswith(split_dir + "/"):
+            candidates = [root_prefix + name]
+        elif name.startswith("data/"):
+            candidates = [root_prefix + split_dir + "/" + name]
+        else:
+            candidates = [image_prefix + name]
+
+        matches = [candidate for candidate in candidates if candidate in member_set]
+        if len(matches) == 1:
+            resolved += 1
+            resolved_members.add(matches[0])
+            resolved_member_counts[matches[0]] = (
+                resolved_member_counts.get(matches[0], 0) + 1
+            )
+            continue
+        if len(matches) > 1:
+            ambiguous += 1
+            continue
+
+        # A basename-only COCO reference is accepted only when unique in this split.
+        if "/" not in name:
+            basename_matches = [
+                member for member in member_set
+                if PurePosixPath(member).name == name
+            ]
+            if len(basename_matches) == 1:
+                resolved += 1
+                fallback += 1
+                resolved_members.add(basename_matches[0])
+                resolved_member_counts[basename_matches[0]] = (
+                    resolved_member_counts.get(basename_matches[0], 0) + 1
+                )
+                continue
+            if len(basename_matches) > 1:
+                ambiguous += 1
+                continue
+        missing += 1
+
+    duplicates = len(file_names) - len(set(file_names))
+    duplicate_resolved_member_references = sum(
+        count - 1 for count in resolved_member_counts.values() if count > 1
+    )
+    duplicate_archive_members = sum(
+        count - 1 for count in member_counts.values() if count > 1
+    )
+    status = (
+        "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+        if not (
+            missing or ambiguous or invalid or duplicates
+            or duplicate_resolved_member_references or duplicate_archive_members
+        )
+        else "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+    )
+    return {
+        "coco_image_records": len(images),
+        "unique_coco_file_names": len(set(file_names)),
+        "duplicate_coco_file_name_records": duplicates,
+        "duplicate_resolved_archive_member_references": (
+            duplicate_resolved_member_references
+        ),
+        "archive_image_members": len(members),
+        "unique_archive_image_members": len(member_set),
+        "duplicate_archive_image_member_names": duplicate_archive_members,
+        "resolved_coco_file_name_records": resolved,
+        "resolved_by_unique_basename_fallback": fallback,
+        "missing_coco_file_name_records": missing,
+        "ambiguous_coco_file_name_records": ambiguous,
+        "invalid_coco_file_name_records": invalid,
+        "unreferenced_archive_image_members": len(member_set - resolved_members),
+        "image_bytes_read": False,
+        "status": status,
+    }
+
+
 def extract_source_labels(parts_dir: Path, output: Path) -> dict:
     """Write only source annotations and hash evidence outside Git."""
     parts = source_parts(parts_dir)
@@ -138,6 +271,7 @@ def extract_source_labels(parts_dir: Path, output: Path) -> dict:
                 raise ValueError(f"Unsafe source annotation size: {member}")
         output.mkdir(parents=True)
         annotations = {}
+        image_member_audit = {}
         for role, member in members.items():
             destination = output / (
                 "train_coco.json" if role == "train" else "val_coco.json"
@@ -150,8 +284,11 @@ def extract_source_labels(parts_dir: Path, output: Path) -> dict:
                 "bytes": destination.stat().st_size,
                 "sha256": sha256(destination),
             }
+            image_member_audit[role] = audit_image_members(
+                names, member, destination, role
+            )
     evidence = {
-        "schema_version": 1,
+        "schema_version": 2,
         "source_identity": "FLIR_ADAS_v2_multipart_candidate",
         "parts": [
             {
@@ -162,6 +299,14 @@ def extract_source_labels(parts_dir: Path, output: Path) -> dict:
             for part in parts
         ],
         "source_annotations": annotations,
+        "image_member_audit": image_member_audit,
+        "image_reference_audit_status": (
+            "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+            if all(item["status"] == "PASS_ALL_COCO_FILE_NAMES_RESOLVE"
+                   for item in image_member_audit.values())
+            else "BLOCKED_IMAGE_REFERENCE_MISMATCH"
+        ),
+        "image_bytes_read": False,
         "rights_verified": False,
         "source_acquisition_independence_verified": False,
         "native_sensor_grid_verified": False,
@@ -224,6 +369,20 @@ def main() -> int:
             "validation"
         ]["paired_small_reference_video_proxy_groups"],
         "evidence_directory": str(output),
+        "image_reference_audit_status": evidence["image_reference_audit_status"],
+        "train_coco_image_records": evidence["image_member_audit"]["train"][
+            "coco_image_records"
+        ],
+        "train_archive_image_members": evidence["image_member_audit"]["train"][
+            "archive_image_members"
+        ],
+        "validation_coco_image_records": evidence["image_member_audit"][
+            "validation"
+        ]["coco_image_records"],
+        "validation_archive_image_members": evidence["image_member_audit"][
+            "validation"
+        ]["archive_image_members"],
+        "image_bytes_read": evidence["image_bytes_read"],
         "heldout_opened": evidence["heldout_opened"],
         "detector_executed": evidence["detector_executed"],
     }, indent=2))

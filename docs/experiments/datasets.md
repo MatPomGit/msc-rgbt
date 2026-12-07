@@ -110,6 +110,19 @@ source-specific release notes, actual annotation and archive hashes,
 image/annotation file identities and documented original-to-COCO
 coordinate correspondence before using physical/native footprints.
 
+A further independent publication, [Zhu et al. (2026), PLOS ONE](https://doi.org/10.1371/journal.pone.0361114),
+reports a converted `FLIR_2` version with **11,886 images** and a newly
+created **8,321/2,377/1,188 train/validation/test split** (approximately
+7:2:1), explicitly not the official dataset partitions. The study uses
+10 classes and reports 45.4% mAP50 for its FLIR_2 experiment. This
+corroborates the total in a converted FLIR_2 inventory, but not the
+identity of the local 12-part archive or the operator's 10,742/1,144
+train/validation division. Its mAP50 is not a comparable P01 baseline:
+the conversion, class set, partition and evaluation protocol differ.
+The paper's Data Availability statement says access requires registration
+and acceptance of provider terms; it does not reproduce the binding
+agreement.
+
 **Group-ID compatibility is a concrete preflight risk:** `video_id`
 and `extra_info.video_id` are **nonstandard optional metadata**,
 not guaranteed by a MSCOCO-format label declaration. The

@@ -1,10 +1,10 @@
 # Czasopisma docelowe MSC-RGBT-P01
 
-Wersja 0.2.0, 2026-12-04. Propozycja robocza, nie decyzja o zgłoszeniu.
+Wersja 0.2.1, 2026-12-04. Propozycja robocza, nie decyzja o zgłoszeniu.
 
 ## Kryterium dopasowania
 
-Prospektywna analiza Tier A: recall detekcji samochodów LWIR względem dostarczonych etykiet, stratyfikowany według footprintu bbox na siatce eksportu COCO, przy punkcie pracy zablokowanym na walidacji i raportowaniu apparent FP/frame. Nie jest to pomiar natywnej rozdzielczości, fizycznego zasięgu ani skuteczności wdrożenia robota. Kierunek Sensors pozostaje warunkowy: potrzebne są niezależna ocena nowości, legalne dopuszczenie danych, rzeczywiste wyniki i decyzja autora.
+Prospektywna analiza Tier A: recall detekcji samochodów LWIR względem dostarczonych etykiet, stratyfikowany według footprintu bbox na siatce eksportu COCO, przy punkcie pracy zablokowanym na walidacji i raportowaniu apparent FP/frame. Nie jest to pomiar natywnej rozdzielczości, fizycznego zasięgu ani skuteczności wdrożenia robota. Kierunek Sensors pozostaje warunkowy. FPPI i stratyfikacja małych obiektów są już znane w literaturze; potencjalny wkład P01 ma charakter wąskiego benchmarku dla FLIR ADAS v2, nie nowej metryki. Potrzebne są niezależna ocena oryginalności, legalne dopuszczenie danych i rzeczywiste wyniki.
 
 ## Kandydaci w kolejności tematycznej
 
