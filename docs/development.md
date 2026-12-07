@@ -20,19 +20,20 @@ For documentation editing use `python -m mkdocs serve`. Each Markdown
 page in `docs/` must appear in `mkdocs.yml` navigation; use relative
 links inside the site and explicit repository links to files outside
 `docs/`. Only trusted pushes to `main` that change the site sources, or a manual
-run on `main`, trigger the [GitHub Pages workflow](https://github.com/MatPomGit/arc-rgbt/actions/workflows/pages.yml).
+run on `main`, trigger the [GitHub Pages workflow](https://github.com/MatPomGit/msc-rgbt/actions/workflows/pages.yml).
 It builds the strict site on a free ephemeral hosted runner, never on a
 persistent self-hosted runner or on pull-request code, and deploys to
-https://matpomgit.github.io/arc-rgbt/.
+https://matpomgit.github.io/msc-rgbt/.
 The GitHub repository's **Settings → Pages → Build and deployment → Source**
 must be set to **GitHub Actions**. A site link alone does not confirm
 that the Pages environment and its first deployment succeeded.
 
 After each successful deployment, the separate read-only **smoke** job
-checks the public homepage, key research/method/reference routes and
+uses the URL returned by the deployment and checks the public homepage,
+key research/method/reference routes and
 `search/search_index.json`. A passing build alone is not treated as
 proof of public site reachability. If smoke fails, inspect the
-[Pages workflow](https://github.com/MatPomGit/arc-rgbt/actions/workflows/pages.yml)
+[Pages workflow](https://github.com/MatPomGit/msc-rgbt/actions/workflows/pages.yml)
 before reporting that the site is accessible.
 
 ## Optional offline browser checks

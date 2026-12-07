@@ -19,7 +19,7 @@ examples are not calibrated radiometry or physical detector validation.
 
 ## Documentation
 
-Published MkDocs site: **https://matpomgit.github.io/arc-rgbt/**.
+Published MkDocs site: **https://matpomgit.github.io/msc-rgbt/**.
 Source Markdown is maintained in [`docs/`](docs/index.md).
 
 

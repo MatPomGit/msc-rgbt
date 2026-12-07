@@ -4,6 +4,7 @@ from pathlib import Path
 from shutil import copy2, copytree
 
 import pytest
+import yaml
 
 from tools.check_docs import ROOT, check
 
@@ -78,3 +79,17 @@ def test_operational_runbook_cannot_be_published(tmp_path):
         ValueError, match="Operational runbook must remain outside public navigation"
     ):
         check(root)
+
+
+def test_pages_uses_canonical_site_and_deployment_url():
+    config = yaml.safe_load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+    assert config["site_url"] == "https://matpomgit.github.io/msc-rgbt/"
+    assert config["repo_url"] == "https://github.com/MatPomGit/msc-rgbt"
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+    )
+    jobs = workflow["jobs"]
+    assert jobs["deploy"]["outputs"]["page_url"] == "${{ steps.deployment.outputs.page_url }}"
+    smoke = jobs["smoke"]
+    assert smoke["needs"] == "deploy"
+    assert smoke["steps"][0]["env"]["SITE_ROOT"] == "${{ needs.deploy.outputs.page_url }}"

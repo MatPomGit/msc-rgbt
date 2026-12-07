@@ -1,9 +1,9 @@
 site_name: arc-rgbt
 site_description: Low-Cost RGB–Thermal Fusion Research Platform
 site_author: arc-rgbt contributors
-repo_url: https://github.com/MatPomGit/arc-rgbt
-repo_name: MatPomGit/arc-rgbt
-site_url: https://matpomgit.github.io/arc-rgbt/
+repo_url: https://github.com/MatPomGit/msc-rgbt
+repo_name: MatPomGit/msc-rgbt
+site_url: https://matpomgit.github.io/msc-rgbt/
 edit_uri: edit/main/docs/
 copyright: Apache-2.0
 

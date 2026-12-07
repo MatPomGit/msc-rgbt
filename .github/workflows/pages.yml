@@ -60,6 +60,8 @@ jobs:
     permissions:
       pages: write
       id-token: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -83,9 +85,11 @@ jobs:
       - name: Check published pages and search index
         shell: bash
         env:
-          SITE_ROOT: https://matpomgit.github.io/arc-rgbt
+          SITE_ROOT: ${{ needs.deploy.outputs.page_url }}
         run: |
           set -euo pipefail
+          SITE_ROOT="${SITE_ROOT:?Missing Pages deployment URL}"
+          SITE_ROOT="${SITE_ROOT%/}"
           temp_dir="$(mktemp -d)"
           trap 'rm -rf "$temp_dir"' EXIT
           paths=(
@@ -103,6 +107,7 @@ jobs:
             path="${paths[$i]}"
             url="${SITE_ROOT}${path}"
             output="${temp_dir}/page-${i}"
+            echo "Checking $url"
             curl --fail --location --silent --show-error \
               --retry 6 --retry-all-errors --retry-delay 3 \
               --connect-timeout 10 --max-time 25 \
