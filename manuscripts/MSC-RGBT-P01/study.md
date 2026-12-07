@@ -2,7 +2,7 @@
 
 **Program:** `msc-rgbt` · **area:** `perception` · **kind:** `MANUSCRIPT` · **publication stage:** `PROTOCOL`.
 
-**Version:** 0.4.3, 2026-12-04. **Current scientific state:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. This is a prospective Tier A draft, not a frozen preregistration or an empirical report.
+**Version:** 0.4.6, 2026-12-07. **Current scientific state:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. This is a prospective Tier A draft, not a frozen preregistration or an empirical report.
 
 ## Candidate Tier A question
 

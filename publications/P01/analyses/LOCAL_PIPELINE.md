@@ -215,7 +215,7 @@ occur.
 ### Automatic local performance reporting
 
 After a successful validation candidate, the existing pipeline invokes
-`arc_rgbt.p01_reporting` on its immutable `validation_metrics.json`.
+`arc_rgbt.p01_reporting` on its immutable `validation_metrics.json`. The same step writes plain Results prose in LaTeX and `results_claims.json` with sentence IDs and input JSON Pointers.
 It reuses the existing footprint and AP implementations. The new
 `report/` directory contains `metrics.csv`, `footprint.csv`,
 `recall.svg`, `fp_per_frame.svg`, `footprint.tex` and `report_manifest.json` (input, implementation and

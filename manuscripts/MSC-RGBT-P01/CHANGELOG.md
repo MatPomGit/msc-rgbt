@@ -31,3 +31,11 @@ Integrated historical operator-reported source-composition counts and derived fo
 ## 2026-12-04: 0.4.5
 
 Added opt-in local Results linkage to the existing renderer's table and vector figures. The canonical manuscript compiles without results; local previews retain the unverified/descriptive label and do not change the scientific state.
+
+## 2026-12-07: 0.4.6
+
+Consolidated both Tier A manuscript branches. Preserved historical CRC disclosure,
+annotation denominators and the opt-in Results preview. The existing reporting
+step now generates prose and an input-pointer claims map from the same metrics
+as its tables and plots. No detector execution, data admission or protocol
+freeze changed.

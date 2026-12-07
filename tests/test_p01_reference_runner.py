@@ -331,6 +331,9 @@ def test_render_holdout_over_budget_is_not_a_pass(tmp_path):
     assert manifest["split"] == "holdout"
     assert "operating_condition_met,False" in (output / "metrics.csv").read_text()
     assert "apparent_fp_per_frame,1.0" in (output / "metrics.csv").read_text()
+    tex = (output / "p01-results.tex").read_text()
+    assert "In the held-out split" in tex
+    assert "exceeded the candidate ceiling" in tex
 
 
 def test_results_fragment_links_existing_outputs(tmp_path):
@@ -351,6 +354,47 @@ def test_results_fragment_links_existing_outputs(tmp_path):
     with pytest.raises(ValueError, match="artifact hash mismatch"):
         build_preview(output)
     assert not (output / "p01-preview.pdf").exists()
+
+
+def test_results_narrative_claims_are_traceable_and_deterministic(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    first, second = tmp_path / "first", tmp_path / "second"
+    render(metrics, first)
+    render(metrics, second)
+    mapping = json.loads((first / "results_claims.json").read_text())
+    tex = (first / "p01-results.tex").read_text()
+    assert mapping["input_sha256"] == sha256(metrics)
+    assert mapping["scientific_admission"] is False
+    assert [claim["id"] for claim in mapping["claims"]] == [
+        "P01-R01", "P01-R02", "P01-R03", "P01-R04", "P01-R05",
+    ]
+    for claim in mapping["claims"]:
+        assert f"% {claim['id']}\n{claim['text']}" in tex
+        for pointer in claim["json_pointers"]:
+            value = report
+            for key in pointer.split("/")[1:]:
+                value = value[key]
+    assert "small 1/1 (1.0000)" in tex
+    assert "intermediate 0/0 (N/A)" in tex
+    assert (first / "results_claims.json").read_bytes() == (
+        second / "results_claims.json"
+    ).read_bytes()
+    (first / "results_claims.json").write_text("{}")
+    with pytest.raises(ValueError, match="artifact hash mismatch: results_claims.json"):
+        build_preview(first)
+
+
+def test_render_rejects_an_inconsistent_budget_before_writing_artifacts(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    report["validation_footprint"]["operating_condition_met"] = False
+    metrics = write_json(tmp_path / "inconsistent.json", report)
+    output = tmp_path / "not-created"
+    with pytest.raises(ValueError, match="Inconsistent narrative metrics"):
+        render(metrics, output)
+    assert not output.exists()
 
 
 @pytest.mark.skipif(
