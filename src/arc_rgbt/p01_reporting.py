@@ -25,6 +25,69 @@ def display(value: float | None) -> str:
     return "N/A" if value is None else f"{value:.4f}"
 
 
+def _narrative(report: dict, split: str, rows: list) -> list[dict]:
+    """Bind the sentences shown in Results to exact pointers in the input."""
+    ap = report[f"{split}_ap"]
+    fp = report[f"{split}_footprint"]
+    ap_path, fp_path = f"/{split}_ap", f"/{split}_footprint"
+    matched, targets = ap["tp"], ap["tp"] + ap["fn"]
+    recall = f"{matched}/{targets} ({display(ap['recall_at_operating_score'])})"
+    selected = report["validation_threshold"]["threshold"]
+    prefix = "In the validation split" if split == "validation" else "In the held-out split"
+    bins = "; ".join(
+        f"{key} {tp}/{n} ({display(value)})" for key, _, tp, n, value in rows
+    )
+    rate, budget = ap["fp_per_frame"], fp["candidate_fp_ceiling"]
+    comparison = (
+        "met the candidate ceiling" if fp["operating_condition_met"]
+        else "exceeded the candidate ceiling"
+    )
+    return [
+        {
+            "id": "P01-R01",
+            "text": f"{prefix}, the validation-selected operating score was {selected:.12g} "
+                    f"(IoU 0.50). The report records {ap['frames']} source-labelled frames "
+                    f"and {targets} supplied car targets, with source-relative recall {recall}.",
+            "json_pointers": ["/validation_threshold/threshold", f"{ap_path}/iou_threshold",
+                              f"{ap_path}/frames", f"/{split}_counts/reference_targets",
+                              f"{ap_path}/tp", f"{ap_path}/recall_at_operating_score"],
+        },
+        {
+            "id": "P01-R02",
+            "text": f"Recall by COCO export-grid footprint was {bins}. "
+                    "N/A identifies an empty denominator, not zero recall.",
+            "json_pointers": [f"{fp_path}/per_bin/{key}/{field}" for key, *_ in rows
+                              for field in ("tp", "targets", "recall")],
+        },
+        {
+            "id": "P01-R03",
+            "text": f"The apparent false-alert rate was {rate:.6g} per source frame "
+                    f"({ap['fp']}/{ap['frames']}) and {comparison} ({budget:.6g}). "
+                    "Unmatched detections are defined relative to supplied labels.",
+            "json_pointers": [f"{ap_path}/{key}" for key in ("fp", "frames", "fp_per_frame")]
+                             + [f"{fp_path}/candidate_fp_ceiling",
+                                f"{fp_path}/operating_condition_met"],
+        },
+        {
+            "id": "P01-R04",
+            "text": f"All-points AP50 was {display(ap['per_class_ap'].get('car'))} "
+                    "over the available ranked predictions, not at the operating cutoff.",
+            "json_pointers": [f"{ap_path}/per_class_ap/car", f"{ap_path}/iou_threshold"],
+        },
+        {
+            "id": "P01-R05",
+            "text": f"The report contains {fp['groups_total']} source video-ID proxy groups; "
+                    f"{fp['groups_with_both_bins']} contain targets in both extreme bins. "
+                    "The proxy identifiers do not establish independent acquisitions; "
+                    "no inferential interval or primary acquisition effect is reported.",
+            "json_pointers": [f"{fp_path}/{key}" for key in (
+                "groups_total", "groups_with_both_bins", "group_basis",
+                "candidate_percentile_ci_95",
+            )],
+        },
+    ]
+
+
 def render(metrics_path: Path, output: Path, *, split: str = "validation") -> dict:
     """Export aggregate-only artifacts; input provenance remains unverified."""
     if split not in ("validation", "holdout"):
@@ -57,7 +120,8 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         raise ValueError("Incompatible P01 descriptive metric contract")
 
     for value in (ap["tp"], ap["fp"], ap["fn"], ap["frames"],
-                  counts["reference_targets"], counts["images"]):
+                  counts["reference_targets"], counts["images"],
+                  footprint["groups_total"], footprint["groups_with_both_bins"]):
         if type(value) is not int or value < 0:
             raise ValueError("Invalid metric count")
     for value in (threshold, footprint["candidate_fp_ceiling"], ap["fp_per_frame"]):
@@ -81,6 +145,24 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
             or footprint["fp"] != ap["fp"] or footprint["frames"] != ap["frames"]
             or counts["images"] != ap["frames"] or footprint["fp_per_frame"] != ap["fp_per_frame"]):
         raise ValueError("Inconsistent metric report")
+
+    if (ap["tp"] + ap["fn"] != counts["reference_targets"]
+            or ap["recall_at_operating_score"] != (
+                ap["tp"] / counts["reference_targets"] if counts["reference_targets"] else None
+            )
+            or "car" not in ap["per_class_ap"]
+            or footprint["groups_with_both_bins"] > footprint["groups_total"]
+            or footprint["operating_condition_met"] != (
+                ap["fp_per_frame"] <= footprint["candidate_fp_ceiling"]
+            )):
+        raise ValueError("Inconsistent narrative metrics")
+    ap50 = ap["per_class_ap"]["car"]
+    if ap50 is not None and (
+        type(ap50) not in (int, float) or not math.isfinite(ap50) or not 0 <= ap50 <= 1
+    ):
+        raise ValueError("Invalid AP50")
+    claims = _narrative(report, split, rows)
+    input_sha = hashlib.sha256(raw).hexdigest()
 
     output = output.resolve()
     root = Path(__file__).resolve().parents[2]
@@ -223,6 +305,7 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         r"\noindent\textbf{UNVERIFIED INPUT: local working preview only.}",
         f"Split: {split}. The supplied metric file is not independent evidence "
         "of legal admission or model provenance. No scientific GO is inferred.",
+        *[line for claim in claims for line in (f"% {claim['id']}", claim["text"], "")],
         r"\begin{table}[htbp]\centering",
         r"\caption{Aggregate detector metrics relative to supplied COCO labels.}",
         r"\label{tab:p01-local-metrics}",
@@ -243,27 +326,32 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
         r"\caption{Apparent false positives per source frame and candidate ceiling.}",
         r"\label{fig:p01-local-fp}",
         r"\end{figure}",
-        "Observed operating condition: "
-        + ("met." if footprint["operating_condition_met"] else "NOT MET."),
-        "No confidence intervals are reported for unverified acquisition proxies.",
         r"\par\noindent Metric input SHA-256: \texttt{"
         + r"\allowbreak ".join(
-            hashlib.sha256(raw).hexdigest()[i:i + 16] for i in range(0, 64, 16)
+            input_sha[i:i + 16] for i in range(0, 64, 16)
         ) + "}.",
     ]
     (output / "p01-results.tex").write_text(
         "\n".join(results) + "\n", encoding="utf-8",
     )
+    (output / "results_claims.json").write_text(json.dumps({
+        "schema_version": 1,
+        "input_sha256": input_sha,
+        "evidence_status": "UNVERIFIED_INPUT",
+        "scientific_admission": False,
+        "split": split,
+        "claims": claims,
+    }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     manifest = {
         "schema_version": 1,
-        "input_sha256": hashlib.sha256(raw).hexdigest(),
+        "input_sha256": input_sha,
         "renderer_sha256": sha256(Path(__file__)),
         "split": split,
         "evidence_status": "UNVERIFIED_INPUT",
         "scientific_admission": False,
         "files_sha256": {name: sha256(output / name) for name in (
             "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex",
-            "metrics.tex", "p01-results.tex",
+            "metrics.tex", "p01-results.tex", "results_claims.json",
         )},
     }
     (output / "report_manifest.json").write_text(
@@ -284,6 +372,8 @@ def build_preview(output: Path) -> Path:
     if (manifest.get("evidence_status") != "UNVERIFIED_INPUT"
             or manifest.get("scientific_admission") is not False):
         raise ValueError("Incompatible local report evidence status")
+    if "results_claims.json" in manifest["files_sha256"]:
+        required += ("results_claims.json",)
     for name in required:
         if sha256(output / name) != manifest["files_sha256"][name]:
             raise ValueError("Report artifact hash mismatch: " + name)

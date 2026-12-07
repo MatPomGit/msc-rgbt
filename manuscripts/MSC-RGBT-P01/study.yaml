@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "paper_id": "MSC-RGBT-P01",
-  "version": "0.4.3",
+  "version": "0.4.6",
   "scientific_state": "CONDITIONAL_DESIGN / UNFROZEN / G01_BLOCKED",
   "study_type": "methods",
   "research_question": "Among source-labelled LWIR car instances, how does localization-qualified detection recall vary across predefined COCO export-grid footprint strata at one validation-selected false-alert operating point?",

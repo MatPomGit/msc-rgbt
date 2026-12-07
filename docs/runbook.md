@@ -18,3 +18,15 @@ Przy FAIL zapisz pierwszy błąd, dokładny SHA, polecenie i wersje narzędzi. N
 
 ## Odtworzenie i odbiór
 Zabezpiecz konfiguracje i wyniki w uprawnionym magazynie; odtwórz poprzedni zweryfikowany SHA w osobnym katalogu i ponownie uruchom kontrole. Nie wykonuj force-push ani automatycznego usuwania danych. W PR zapisz wyniki PASS/FAIL/NOT_RUN oraz blokady. Publikacja i zmiany produkcyjne wymagają odrębnej zgody.
+
+## P01 Sensors: odtworzenie roboczego Results
+Wskaż istniejący JSON metryk P01 i nowy katalog poza repozytorium. To polecenie nie uruchamia detektora ani nie otwiera danych testowych:
+
+```bash
+PYTHONPATH=src python -m arc_rgbt.p01_reporting --metrics "$P01_METRICS" --output-dir "${P01_REPORT_DIR:?}"
+```
+
+Dla istniejącego, zgodnego raportu holdoutu jawnie dodaj `--split holdout`.
+Opcja `--manuscript-preview` wymaga Inkscape i pdfLaTeX. Łącz zdania
+z wejściem przez identyfikatory i wskaźniki w `results_claims.json`; kontroluj
+skróty w `report_manifest.json`. Podgląd nie zastępuje dopuszczenia danych.

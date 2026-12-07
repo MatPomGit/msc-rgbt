@@ -2,7 +2,7 @@
 
 **Tytuł roboczy EN:** *Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point*.
 
-**Wersja:** 0.4.3, 2026-12-04. **Status naukowy:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. Dokument opisuje prospektywny projekt Tier A względem istniejących etykiet COCO. Nie jest zamrożoną prerejestracją ani raportem empirycznym.
+**Wersja:** 0.4.6, 2026-12-07. **Status naukowy:** `CONDITIONAL_DESIGN / UNFROZEN / G01 BLOCKED`. Dokument opisuje prospektywny projekt Tier A względem istniejących etykiet COCO. Nie jest zamrożoną prerejestracją ani raportem empirycznym.
 
 [Źródło roboczego manuskryptu LaTeX](main.tex) zawiera aktualny zakres Tier A, ograniczenia i bibliografię. [Opis badania](study.md), [metadane](paper.json) i [historia zmian](CHANGELOG.md) są zsynchronizowane z tym zakresem. Kanoniczny protokół i decyzja autora pozostają w [P01 protocol](../../publications/P01/protocol/README.md) w tym repozytorium.
 
