@@ -87,3 +87,11 @@ Read the latest [AUTOPILOT_PLAN.md](AUTOPILOT_PLAN.md) v1.4.0 or later and [P01 
 Utrzymuj [runbook](docs/runbook.md) jako kanoniczną instrukcję operacyjną. Aktualizuj go w tym samym PR co zmiana poleceń, środowiska lub procedur awaryjnych; nie usuwaj ani nie duplikuj.
 
 KISS: wybieraj najprostszą architekturę i obsługę spełniającą wymagania. Nie dodawaj warstw, usług, frameworków, zależności, konfiguracji ani katalogów na zapas. Uzasadniaj dodatkową złożoność; testy nie blokują uzasadnionych katalogów.
+
+## Wkład naukowy (2026-12-10)
+
+W planach i audytach wszystkich artykułów oceniaj udokumentowaną wartość naukową zamiast bezwzględnej nowości. Wkładem może być przyrost wiedzy, rozszerzenie lub porównanie metod, replikacja, walidacja, analiza ograniczeń albo zastosowanie metody w innym kontekście.
+
+Wskaż źródła, podobieństwa, pytanie badawcze i adekwatną metodę. Ogranicz wnioski do dowodów i zachowaj odrębność publikacji. Sama zbieżność z literaturą nie uzasadnia blokady. Oceń ponownie blokady oparte wyłącznie na nowości. Uzasadnij decyzję przed przejściem do pierwszego dopuszczalnego zadania.
+
+Wymogi metodologiczne, etyczne, bezpieczeństwa, uprawnień, CI i publikacji pozostają w mocy. Ocena wkładu nie potwierdza wyników ani nie zastępuje zgody na pomiary, scalenie lub publikację.
