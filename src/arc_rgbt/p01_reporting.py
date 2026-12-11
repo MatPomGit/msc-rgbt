@@ -375,10 +375,13 @@ def build_preview(output: Path) -> Path:
     if output.is_relative_to(root):
         raise ValueError("Preview must stay outside the repository")
     manifest = json.loads((output / "report_manifest.json").read_text(encoding="utf-8"))
-    if (manifest.get("evidence_status") != "UNVERIFIED_INPUT"
+    if (not isinstance(manifest, dict)
+            or manifest.get("evidence_status") != "UNVERIFIED_INPUT"
             or manifest.get("scientific_admission") is not False):
         raise ValueError("Incompatible local report evidence status")
-    files = manifest.get("files_sha256", {})
+    files = manifest.get("files_sha256")
+    if not isinstance(files, dict):
+        raise ValueError("Invalid report artifact inventory")
     for name in REPORT_ARTIFACTS:
         path = output / name
         if name not in files or not path.is_file():
@@ -387,9 +390,13 @@ def build_preview(output: Path) -> Path:
             raise ValueError("Report artifact hash mismatch: " + name)
     mapping = json.loads((output / "results_claims.json").read_text(encoding="utf-8"))
     digest = manifest.get("input_sha256")
-    if (not isinstance(mapping, dict) or manifest.get("schema_version") != 1
+    if (not isinstance(mapping, dict)
+            or type(manifest.get("schema_version")) is not int
+            or manifest["schema_version"] != 1
+            or type(mapping.get("schema_version")) is not int
             or manifest.get("split") not in ("validation", "holdout")
             or not isinstance(digest, str) or len(digest) != 64
+            or any(char not in "0123456789abcdef" for char in digest)
             or mapping.get("scientific_admission") is not False
             or any(mapping.get(key) != manifest[key] for key in (
                 "schema_version", "input_sha256", "split", "evidence_status"
