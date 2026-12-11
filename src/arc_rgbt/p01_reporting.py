@@ -16,6 +16,11 @@ BINS = (
     ("reference", "Reference: s >= 16 px"),
 )
 
+REPORT_ARTIFACTS = (
+    "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg",
+    "footprint.tex", "metrics.tex", "p01-results.tex", "results_claims.json",
+)
+
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -341,25 +346,21 @@ def render(metrics_path: Path, output: Path, *, split: str = "validation") -> di
     (output / "p01-results.tex").write_text(
         "\n".join(results) + "\n", encoding="utf-8",
     )
-    (output / "results_claims.json").write_text(json.dumps({
+    metadata = {
         "schema_version": 1,
         "input_sha256": input_sha,
+        "split": split,
         "evidence_status": "UNVERIFIED_INPUT",
         "scientific_admission": False,
-        "split": split,
-        "claims": claims,
-    }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    }
+    (output / "results_claims.json").write_text(
+        json.dumps({**metadata, "claims": claims}, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     manifest = {
-        "schema_version": 1,
-        "input_sha256": input_sha,
+        **metadata,
         "renderer_sha256": sha256(Path(__file__)),
-        "split": split,
-        "evidence_status": "UNVERIFIED_INPUT",
-        "scientific_admission": False,
-        "files_sha256": {name: sha256(output / name) for name in (
-            "footprint.csv", "metrics.csv", "recall.svg", "fp_per_frame.svg", "footprint.tex",
-            "metrics.tex", "p01-results.tex", "results_claims.json",
-        )},
+        "files_sha256": {name: sha256(output / name) for name in REPORT_ARTIFACTS},
     }
     (output / "report_manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8",
@@ -374,17 +375,38 @@ def build_preview(output: Path) -> Path:
     if output.is_relative_to(root):
         raise ValueError("Preview must stay outside the repository")
     manifest = json.loads((output / "report_manifest.json").read_text(encoding="utf-8"))
-    required = ("footprint.tex", "metrics.tex", "p01-results.tex", "recall.svg",
-                "fp_per_frame.svg")
     if (manifest.get("evidence_status") != "UNVERIFIED_INPUT"
             or manifest.get("scientific_admission") is not False):
         raise ValueError("Incompatible local report evidence status")
-    required += ("results_claims.json",)
-    if any(name not in manifest["files_sha256"] for name in required):
-        raise ValueError("Report manifest missing required artifact")
-    for name in required:
-        if sha256(output / name) != manifest["files_sha256"][name]:
+    files = manifest.get("files_sha256", {})
+    for name in REPORT_ARTIFACTS:
+        path = output / name
+        if name not in files or not path.is_file():
+            raise ValueError("Report manifest missing required artifact: " + name)
+        if sha256(path) != files[name]:
             raise ValueError("Report artifact hash mismatch: " + name)
+    mapping = json.loads((output / "results_claims.json").read_text(encoding="utf-8"))
+    digest = manifest.get("input_sha256")
+    if (not isinstance(mapping, dict) or manifest.get("schema_version") != 1
+            or manifest.get("split") not in ("validation", "holdout")
+            or not isinstance(digest, str) or len(digest) != 64
+            or mapping.get("scientific_admission") is not False
+            or any(mapping.get(key) != manifest[key] for key in (
+                "schema_version", "input_sha256", "split", "evidence_status"
+            ))):
+        raise ValueError("Inconsistent report claims metadata")
+    claims = mapping.get("claims")
+    if not isinstance(claims, list) or not claims or not all(
+        isinstance(claim, dict)
+        and all(isinstance(claim.get(key), str) and claim[key].strip()
+                for key in ("id", "text"))
+        and isinstance(claim.get("json_pointers"), list)
+        and claim["json_pointers"]
+        and all(isinstance(pointer, str) and pointer.startswith("/")
+                for pointer in claim["json_pointers"])
+        for claim in claims
+    ):
+        raise ValueError("Invalid report claims mapping")
     latex = shutil.which("pdflatex")
     converter = shutil.which("inkscape")
     if latex is None or converter is None:
