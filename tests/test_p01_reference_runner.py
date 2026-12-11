@@ -452,3 +452,18 @@ def test_compile_local_preview_with_synthetic_fixture(tmp_path):
     assert evidence["files_sha256"]["p01-preview.pdf"] == sha256(pdf)
     with pytest.raises(ValueError, match="Preview already exists"):
         build_preview(output)
+
+
+def test_preview_requires_claims_manifest_entry(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    render(metrics, output)
+    path = output / "report_manifest.json"
+    manifest = json.loads(path.read_text())
+    del manifest["files_sha256"]["results_claims.json"]
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="missing required artifact"):
+        build_preview(output)
+    assert not (output / "p01-preview.pdf").exists()
