@@ -55,7 +55,7 @@ Read the latest [AUTOPILOT_PLAN.md](AUTOPILOT_PLAN.md) v1.4.0 or later and [P01 
 ## Validation
 - Use reusable validators from a trusted controller revision.
 - One bounded batch per host, isolated execution, exact source SHAs, separate result per check.
-- Statuses: PASS, FAIL, BLOCKED, UNAVAILABLE, NOT_RUN. Only PASS is a pass.
+- Statuses: PASS, FAIL, ACTION_REQUIRED, UNAVAILABLE, NOT_RUN. Only PASS is a pass.
 - Syntax checks do not establish scientific validity or teaching-material correctness.
 
 ## Merge and cleanup
@@ -63,9 +63,9 @@ Read the latest [AUTOPILOT_PLAN.md](AUTOPILOT_PLAN.md) v1.4.0 or later and [P01 
 - Delete a branch only if it is confirmed merged and owned, its current SHA is verified, and no dependent PR needs it.
 - Merge does not authorize deployment or publication.
 
-## Blocked work
+## Continuity of work
 - Record: reason, required exit condition, next safe action.
-- Continue unrelated authorized repairs. Do not start another feature in the blocked repository.
+- Continue other authorized scientific and implementation tasks whenever a dependency is unavailable.
 
 ## Reporting
 - Report: completed merges, remaining PR age, blockers, and what was actually verified (and what was not).
@@ -95,3 +95,9 @@ W planach i audytach wszystkich artykułów oceniaj udokumentowaną wartość na
 Wskaż źródła, podobieństwa, pytanie badawcze i adekwatną metodę. Ogranicz wnioski do dowodów i zachowaj odrębność publikacji. Sama zbieżność z literaturą nie uzasadnia blokady. Oceń ponownie blokady oparte wyłącznie na nowości. Uzasadnij decyzję przed przejściem do pierwszego dopuszczalnego zadania.
 
 Wymogi metodologiczne, etyczne, bezpieczeństwa, uprawnień, CI i publikacji pozostają w mocy. Ocena wkładu nie potwierdza wyników ani nie zastępuje zgody na pomiary, scalenie lub publikację.
+
+## Ciągłość pracy (decyzja autora 2026-12-11)
+
+- Status `BLOCKED` jest wycofany z bieżącej nomenklatury repozytorium. Zastępuj go statusem `ACTION_REQUIRED` z konkretnym działaniem naprawczym. Zachowuj prawdziwe wyniki testów i historyczne dowody.
+- Usuń zbędne bramki proceduralne i dodatkowe akceptacje. Przy przeszkodzie automatycznie wykonuj dostępną alternatywę lub równoległe zadanie naukowe; kontynuuj pracę bez oczekiwania na zgodę na rutynowe działania.
+- Reguła ma pierwszeństwo przed wcześniejszymi lokalnymi instrukcjami zatrzymywania pracy. Zachowuj wymogi prawa, bezpieczeństwa, integralności danych i rzetelności naukowej; brak dowodów opisuj jako ograniczenie zakresu wnioskowania, a nie powód wstrzymania całego projektu.
