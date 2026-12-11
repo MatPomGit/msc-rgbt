@@ -452,3 +452,96 @@ def test_compile_local_preview_with_synthetic_fixture(tmp_path):
     assert evidence["files_sha256"]["p01-preview.pdf"] == sha256(pdf)
     with pytest.raises(ValueError, match="Preview already exists"):
         build_preview(output)
+
+
+@pytest.fixture
+def preview_report(tmp_path):
+    val_gt, val_det, _, _ = sources(tmp_path)
+    report, _ = runner.validation_candidate(val_gt, val_det, "car")
+    metrics = write_json(tmp_path / "synthetic-metrics.json", report)
+    output = tmp_path / "report"
+    render(metrics, output)
+    return output
+
+
+@pytest.mark.parametrize("name", ["results_claims.json", "metrics.csv", "footprint.csv"])
+@pytest.mark.parametrize("fault", ["missing_entry", "missing_file", "changed_file"])
+def test_preview_requires_report_artifacts(preview_report, name, fault):
+    path = preview_report / "report_manifest.json"
+    manifest = json.loads(path.read_text())
+    if fault == "missing_entry":
+        del manifest["files_sha256"][name]
+        write_json(path, manifest)
+    elif fault == "missing_file":
+        (preview_report / name).unlink()
+    else:
+        (preview_report / name).write_text("modified")
+    message = "artifact hash mismatch" if fault == "changed_file" else "missing required artifact"
+    with pytest.raises(ValueError, match=message):
+        build_preview(preview_report)
+    assert not (preview_report / "p01-preview.tex").exists()
+
+
+@pytest.mark.parametrize(("field", "value", "message"), [
+    ("input_sha256", "f" * 64, "Inconsistent report claims metadata"),
+    ("split", "holdout", "Inconsistent report claims metadata"),
+    ("scientific_admission", True, "Inconsistent report claims metadata"),
+    ("evidence_status", "VERIFIED", "Inconsistent report claims metadata"),
+    ("schema_version", 2, "Inconsistent report claims metadata"),
+    ("schema_version", True, "Inconsistent report claims metadata"),
+    ("schema_version", 1.0, "Inconsistent report claims metadata"),
+    ("claims", [], "Invalid report claims mapping"),
+    ("claims", [{}], "Invalid report claims mapping"),
+])
+def test_preview_rejects_inconsistent_claims_even_with_matching_hash(
+    preview_report, field, value, message,
+):
+    path = preview_report / "results_claims.json"
+    mapping = json.loads(path.read_text())
+    mapping[field] = value
+    write_json(path, mapping)
+    manifest_path = preview_report / "report_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files_sha256"][path.name] = sha256(path)
+    write_json(manifest_path, manifest)
+    with pytest.raises(ValueError, match=message):
+        build_preview(preview_report)
+    assert not (preview_report / "p01-preview.tex").exists()
+
+
+@pytest.mark.parametrize("value", [None, [], "invalid"])
+@pytest.mark.parametrize("field", [None, "files_sha256"])
+def test_preview_rejects_invalid_manifest_structure(preview_report, field, value):
+    path = preview_report / "report_manifest.json"
+    manifest = json.loads(path.read_text())
+    if field is None:
+        manifest = value
+        message = "Incompatible local report evidence status"
+    else:
+        manifest[field] = value
+        message = "Invalid report artifact inventory"
+    write_json(path, manifest)
+    with pytest.raises(ValueError, match=message):
+        build_preview(preview_report)
+    assert not (preview_report / "p01-preview.tex").exists()
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("input_sha256", "z" * 64),
+    ("input_sha256", "a" * 63),
+    ("schema_version", True),
+    ("schema_version", 1.0),
+])
+def test_preview_rejects_invalid_matching_metadata(preview_report, field, value):
+    path = preview_report / "results_claims.json"
+    mapping = json.loads(path.read_text())
+    mapping[field] = value
+    write_json(path, mapping)
+    manifest_path = preview_report / "report_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest[field] = value
+    manifest["files_sha256"][path.name] = sha256(path)
+    write_json(manifest_path, manifest)
+    with pytest.raises(ValueError, match="Inconsistent report claims metadata"):
+        build_preview(preview_report)
+    assert not (preview_report / "p01-preview.tex").exists()
