@@ -379,8 +379,9 @@ def build_preview(output: Path) -> Path:
     if (manifest.get("evidence_status") != "UNVERIFIED_INPUT"
             or manifest.get("scientific_admission") is not False):
         raise ValueError("Incompatible local report evidence status")
-    if "results_claims.json" in manifest["files_sha256"]:
-        required += ("results_claims.json",)
+    required += ("results_claims.json",)
+    if any(name not in manifest["files_sha256"] for name in required):
+        raise ValueError("Report manifest missing required artifact")
     for name in required:
         if sha256(output / name) != manifest["files_sha256"][name]:
             raise ValueError("Report artifact hash mismatch: " + name)
