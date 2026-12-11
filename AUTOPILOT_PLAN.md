@@ -1,12 +1,14 @@
 # arc-rgbt research work plan
 
-**Version 1.4.1 · updated 2026-11-07.** Six CORE planned studies P01–P06 and two OPTIONAL HOLD studies P07–P08. This file owns work packages, not a second copy of research methods: use [RESEARCH.md](RESEARCH.md), the individual protocols and machine-readable [PROJECT_STATE.yaml](PROJECT_STATE.yaml).
+Author decision 2026-12-11: continuous autonomous execution. Evidence requirements delimit claims, not the entire workstream. Resolve dependencies through concrete actions, use lawful alternatives and descriptive analysis when appropriate, and proceed with other scientific work in the same run. Routine methodological decisions within the existing research scope are delegated to the agent; record prospective settings before held-out evaluation. Preserve evidence integrity, legal requirements and truthful test outcomes.
+
+**Version 1.4.2 · updated 2026-12-11.** Six CORE planned studies P01–P06 and two OPTIONAL HOLD studies P07–P08. This file owns work packages, not a second copy of research methods: use [RESEARCH.md](RESEARCH.md), the individual protocols and machine-readable [PROJECT_STATE.yaml](PROJECT_STATE.yaml).
 
 ## Current execution queue and issue milestones
 
-**Execution ownership:** [Issue #21, M0–M6](https://github.com/MatPomGit/arc-rgbt/issues/21) is the current checklist and dependency index; linked issues #10, #17–#19, #22–#29 specify atomic agent runs, acceptance evidence and blocked tasks. Use this tracker before selecting the next run. This Markdown file owns work-package definitions; `PROJECT_STATE.yaml` remains the machine-readable scientific gate authority. An issue marked complete must not automatically promote a dataset or optional publication.
+**Execution ownership:** [Issue #21, M0–M6](https://github.com/MatPomGit/arc-rgbt/issues/21) is the current checklist and dependency index; linked issues #10, #17–#19, #22–#29 specify atomic agent runs, acceptance evidence and follow-up tasks. Use this tracker before selecting the next run. This Markdown file owns work-package definitions; `PROJECT_STATE.yaml` remains the machine-readable scientific gate authority. An issue marked complete must not automatically promote a dataset or optional publication.
 
-**P01 current priority (2026-11-07):** see the mandatory dated execution queue below. Existing M3OT [#22](https://github.com/MatPomGit/arc-rgbt/issues/22) and common data contracts [#23](https://github.com/MatPomGit/arc-rgbt/issues/23) remain shared prerequisites, not permission to divert the active P01 stream. All work is subject to a global limit of 4 active PRs; there is no one-PR-per-repository restriction. Empirical M2–M4 work still depends on independently admitted actual data/hardware; P07/P08 remain M6 OPTIONAL HOLD.
+**P01 current priority (2026-11-07):** see the mandatory dated execution queue below. Existing M3OT [#22](https://github.com/MatPomGit/arc-rgbt/issues/22) and common data contracts [#23](https://github.com/MatPomGit/arc-rgbt/issues/23) remain shared prerequisites, not permission to divert the active P01 stream. Use up to four active PRs and four working branches in this repository only. Empirical M2–M4 work still depends on independently admitted actual data/hardware; P07/P08 remain M6 OPTIONAL HOLD.
 
 
 ## Mandatory agent execution plan: P01 Sensors (2026-11-07; automation-first)
@@ -17,7 +19,7 @@
 
 **Tier A (default, dataset-relative):** Measure detector recall vs. supplied GT over source-recorded target-footprint bins on real FLIR ADAS v2 (or permitted alternative). Report FP/frame and AP relative to supplied GT; an unlabelled target may be counted as an apparent FP. RGB only secondary, fusion mainly P02. Lock class/ignore rules, checkpoint, split, footprint strata, validation threshold and uncertainty choices before viewing held-out outcomes. Group by actual source acquisition/session when verifiable; video IDs alone are only proxies. If independence/power cannot be justified, label estimates DESCRIPTIVE_ONLY rather than false-confirmatory.
 
-**Tier B (conditional physical claim):** Original native LWIR grid, sensor/optics provenance, meaningful acquisition independence and available source documentation must support physical sensor-limit interpretation. Without evidence keep physical limits, causal pixel effects, sensor range and robot-deployment claims BLOCKED. A genuine Tier A benchmark may proceed under its narrower scope; shifting claim class or primary endpoint requires author sign-off and a prospective protocol before untouched test access. Synthetic E00 is separately marked SIMULATED.
+**Tier B (conditional physical claim):** Original native LWIR grid, sensor/optics provenance, meaningful acquisition independence and available source documentation must support physical sensor-limit interpretation. Without evidence keep physical limits, causal pixel effects, sensor range and robot-deployment claims outside the supported evidence scope. A genuine Tier A benchmark may proceed under its narrower scope; shifting claim class or primary endpoint requires author sign-off and a prospective protocol before untouched test access. Synthetic E00 is separately marked SIMULATED.
 
 ### Agent operations and controls
 
@@ -34,7 +36,7 @@
 | --- | --- | --- |
 | #35 | 2026-11-13 | Reviewable hypothesis, reference-label and FP/frame conventions, expected uncertainty, dataset-relative vs physical claim decision, fit/novelty abstract (unsent). Link #45-#53. One explicit author protocol decision only. |
 | #36 | 2026-12-11 | Permitted source/release/hash record; automatic acquisition/group-disjoint split and counts, light schema compatibility, documented Tier A/Tier B feasibility. #10/#23 shared; #22 only if M3OT used; #54-#57. No human label QA. |
-| #37 | 2027-01-15 | #58 validation-only model/threshold lock and short offline launcher; #59 single untouched test evaluation; #60 real metrics, uncertainty, error analysis and hashes. If Tier B blocked, Tier A may run with prospectively restricted claims. |
+| #37 | 2027-01-15 | #58 validation-only model/threshold lock and short offline launcher; #59 single untouched test evaluation; #60 real metrics, uncertainty, error analysis and hashes. If Tier B evidence is incomplete, Tier A may run with prospectively restricted claims. |
 | #38 | 2027-02-05 | Complete manuscript v0.1, automatically derived tables/figures, references and honest limitations. #52/#61. Write non-results sections in parallel. |
 | #39 | 2027-02-26 | #62 independent numerical reproduction and paper/code/novelty review under #29, not manual annotation rechecks. |
 | #40 | 2027-03-19 | Verified UNSENT submission bundle and explicit author GO/NO-GO; publisher deadline 2027-03-31. |
@@ -43,7 +45,7 @@
 
 **Immediate priority (2026-11-07):** finish #35/#47/#48/#51 and #53 (the #50 candidate sheet is complete) with existing GT and real source information; #45/#46 license/original optics via existing documentation; build #54-#57 automatic splits/feasibility; reuse #58-#60 for actual experiment. #49 only necessary inference-method check, no expanding synthetic QA. #52 desk fit/novelty without emailing. Historical completed checks are evidence, not a mandate for extra work.
 
-**Decision boundaries:** Tier A external-data benchmark is not Tier B physical proof. If insufficient independent groups, report descriptive results and constraints; do not impose human reannotation as an agent-created block. PROJECT_STATE.yaml G01 remains unchanged until evidence-backed scientific decision. No fabricated results or automatic GO. Report each run concisely: accomplished artifacts+SHA, next autonomous task, real blockers/minimal terminal command, schedule deviation.
+**Decision boundaries:** Tier A external-data benchmark is not Tier B physical proof. If insufficient independent groups, report descriptive results and constraints; do not impose human reannotation as an agent-created block. PROJECT_STATE.yaml G01 remains unchanged until evidence-backed scientific decision. No fabricated results or automatic GO. Report each run concisely: accomplished artifacts+SHA, next autonomous task, concrete remedial actions/minimal terminal command, schedule deviation.
 
 ## GitHub Actions free-use and billing policy (verified 2026-11-02)
 
@@ -87,12 +89,12 @@ Official sources (checked 2026-11-02):
 
 1. RGBT-01/02 data rights, versioned protocol and labels precede external-dataset performance claims. Documentation-only planning P04–P06 can proceed without empirical claims.
 2. RGBT-03 underpins P02 and any later P08. RGBT-04/05/08/09 require genuinely labelled, independent scenes. RGBT-10 requires real identity-labelled, correctly paired sequences; still imagery is inadequate.
-3. RGBT-06 must precede P03 physical efficiency claims. **RGBT-11/P07 is blocked** until all G07 conditions pass and are reviewed.
-4. **RGBT-12/P08 is blocked** until all G08 conditions pass and are reviewed. Synthetic E02 skew/overlap does not satisfy measured uncertainty or risk-bound coverage.
+3. RGBT-06 must precede P03 physical efficiency claims. RGBT-11/P07 preparation may proceed; physical claims require reviewed G07 evidence.
+4. RGBT-12/P08 preparation may proceed; physical claims require reviewed G08 evidence. Synthetic E02 skew/overlap does not satisfy measured uncertainty or risk-bound coverage.
 5. RGBT-07 enforces independent manuscript-level claims; integrate any overlapping or unsupported findings into parent articles instead of salami slicing.
 
 ## Evidence, costs and autonomy
 
 Use no paid APIs. Do not auto-download datasets/weights, run untrusted PR code on persistent self-hosted runners, or infer physical effects from synthetic E00–E02 or host EdgeLab. Check dataset rights/privacy, annotate negative-frame completeness, isolate scenes/devices, record acquisition/calibration evidence, code SHA and measurement uncertainty. Human/physical studies or manuscript submission require their own authorization and scientific GO.
 
-An OPTIONAL HOLD entry is a **blocked candidate**, not queued execution, and must not be automatically promoted based on a documentation change. Scope is [RESEARCH.md](RESEARCH.md); methods are in [publication protocols](publications/P07/protocol/README.md), [measurement rules](docs/guides/evaluation-requirements.md) and [evidence policy](docs/concepts/evidence.md).
+An OPTIONAL HOLD entry is an optional research candidate; preparatory work may proceed, while empirical claims require actual evidence. Scope is [RESEARCH.md](RESEARCH.md); methods are in [publication protocols](publications/P07/protocol/README.md), [measurement rules](docs/guides/evaluation-requirements.md) and [evidence policy](docs/concepts/evidence.md).
