@@ -143,6 +143,22 @@ FP/frame budget would permit at most 114 unmatched detections. This is an
 arithmetic constraint, not an observed detector result or a population error
 bound.
 
+Let \(p_i\) and \(q_i\) denote the historical train and validation
+footprint proportions, respectively. For any common vector of stratum
+recalls \(r_i\in[0,1]\), the composition-only difference satisfies
+\[
+\left|\sum_i(q_i-p_i)r_i\right|
+\leq \frac12\sum_i|q_i-p_i|=0.038878.
+\]
+The bound follows because the signed weight differences sum to zero;
+their positive and negative parts have equal mass. Thus identical
+stratum recalls could yield aggregate recalls differing by up to
+3.89 percentage points solely through the observed composition.
+This is a deterministic sensitivity bound based on historical counts,
+not a confidence interval or a bound on actual detector generalization
+loss. It motivates reporting stratum-specific recall and denominators
+alongside aggregate recall.
+
 \section{Limitations}
 The primary endpoint is relative to supplied annotations and can be affected by incomplete labels, annotation conventions, target occlusion, source selection and domain composition. The COCO export-grid footprint is not a physical sensor measurement. Video identifiers may not represent independent acquisitions. The proposed operating budget is not yet author-approved. A successful Tier A analysis would not identify causal optical limits, calibrated detection range, native pixel pitch effects or robot-deployment performance.
 
