@@ -13,76 +13,76 @@
 \maketitle
 
 \begin{abstract}
-Embedded multispectral perception must be evaluated using instrumented end-to-end cost rather than nominal accelerator throughput. What is the measured energy cost per complete annotated frame for fixed RGB, LWIR and fused perception under predeclared quality constraints? The prospective design is as follows: Measure sensor capture, preprocessing, inference, fusion and reporting on a documented target device with actual power instrumentation, thermal stabilization and repeatable workloads. The primary outcome is Measured joules per complete processed frame among configurations meeting fixed recall, false-alarm and latency bounds. The manuscript defines a research question and an evaluation strategy; it does not report experimental estimates.
+Embedded multispectral perception must be evaluated using instrumented end-to-end cost rather than nominal accelerator throughput. This prospective study measures the energy cost per complete annotated frame for fixed RGB, LWIR, and fused perception pipelines under predeclared quality constraints. The planned design instruments sensor capture, preprocessing, inference, fusion, and reporting on a target device using physical power metering, thermal stabilization, and repeatable workloads. The primary outcome is measured joules per complete processed frame among configurations meeting fixed recall, false-alarm, and latency bounds. No experimental estimates are reported.
 \end{abstract}
 
 \section{Introduction}
-Embedded multispectral perception must be evaluated using instrumented end-to-end cost rather than nominal accelerator throughput. The scientific contribution under consideration is a falsifiable comparison in which alternative explanations, measurement limitations and distinct hypotheses from related ARC Robo studies can be assessed independently. Both the source of observations and the assumptions needed to interpret results must be documented before any confirmatory comparison.
+Nominal accelerator ratings omit much of the energy consumed by continuous embedded sensing. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limits, and separates its hypotheses from related ARC Robo work. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
 
 \section{Related research and novelty assessment}
-The following comparison anchors the scope in selected independently verifiable existing work. The citations are not evidence of completed experiments or of established originality:
+The following comparison situates the planned protocol against selected, independently verifiable prior work. These citations do not represent completed experiments or established originality:
 \begin{itemize}
-\item \textbf{Prior art 1:} SDR-YOLO: Scale-Selective Detail Residual Enhanced YOLO for Visible--Thermal Object Detection \cite{source1}. Includes embedded inference measurements explicitly excluding image decoding and pairing; this motivates independent instrumented whole-pipeline assessment.
-\item \textbf{Prior art 2:} Mitigating Spectral Imbalance and Detail Attenuation in RGB-Thermal Object Detection via Frequency-Guided Multimodal Fusion \cite{source2}. Provides a multispectral detection and benchmark comparison, not verified native physical sampling limits or full-pipeline embedded energy.
+\item \textbf{Prior art 1:} SDR-YOLO: Scale-Selective Detail Residual Enhanced YOLO for Visible--Thermal Object Detection \cite{source1}. That study includes embedded inference measurements that explicitly exclude image decoding and pairing, motivating independent whole-pipeline instrumentation.
+\item \textbf{Prior art 2:} Mitigating Spectral Imbalance and Detail Attenuation in RGB-Thermal Object Detection via Frequency-Guided Multimodal Fusion \cite{source2}. This work provides a multispectral detection benchmark comparison rather than verified native physical sampling limits or full-pipeline embedded energy.
 \end{itemize}
 \subsection{Specific test beyond existing work}
-Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint. This planned contrast is the candidate independent contribution. A literature overlap audit must confirm that prior publications have not already demonstrated an equivalent contrast under comparable measurement conditions.
+The candidate contribution is physically measured joules per accepted end-to-end frame—including acquisition, preprocessing, pairing, and output—conditional on a predeclared detection-quality constraint. A literature overlap audit must confirm that prior publications have not already reported an equivalent contrast under comparable measurement conditions.
 
 \section{Primary estimand and prospective decision rules}
-Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint. A physically instrumented inference-only energy measurement on the same device is a meaningful paired comparator; nominal TOPS is not an energy estimator. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 are supporting or exploratory until a prospective multiplicity strategy (e.g., Holm adjustment) is selected. Any sample size, quality boundary, non-inferiority margin, effect threshold or confidence limit not grounded in existing evidence is explicitly pending approval before confirmatory evaluation.
+The primary estimand is physically measured joules per accepted end-to-end frame across acquisition, preprocessing, pairing, and output, conditional on a predeclared detection-quality constraint. Physically instrumented inference-only energy measurement on the same device provides a paired comparator; nominal TOPS is not an energy estimator. H1 is the primary scientific hypothesis unless the source protocol states a different frozen confirmatory contrast. H2 and H3 remain supporting or exploratory until a multiplicity strategy (e.g., Holm adjustment) is selected prospectively. Every sample size, quality boundary, non-inferiority margin, effect threshold, and confidence limit not grounded in existing evidence remains pending approval prior to confirmatory evaluation.
 
 \section{Detailed scientific scope and novelty boundary}
-The research compares actual embedded system resource costs of continuous RGB, LWIR and fixed dual-sensor detection. The complete pipeline includes sensing, preprocessing, timing/registration, inference, fusion and reporting. Nominal TOPS, desktop benchmark time and GPU utilization are not physical measurements of device energy. P03 provides a fixed-mode reference for optional adaptive switching in P07.
+This study compares actual embedded resource costs for continuous RGB, LWIR, and fixed dual-sensor detection. The complete pipeline encompasses sensing, preprocessing, timing/registration, inference, fusion, and reporting. Nominal TOPS, desktop benchmark times, and GPU utilization do not constitute physical measurements of device energy. P03 establishes the fixed-mode reference for optional adaptive switching in P07.
 
 \section{Falsifiable hypotheses}
-\paragraph{H1.} Physically measured full-pipeline Joules per completed frame exceed physically measured inference-only Joules per frame on the same device and fixed workload; nominal TOPS is not an energy comparator.
+\paragraph{H1.} Physically measured full-pipeline joules per completed frame exceed physically measured inference-only joules per frame on the same device and fixed workload; nominal TOPS is not an energy comparator.
 
-\paragraph{H2.} Adding sensor capture, alignment and thermal constraints changes the feasible quality-energy-latency Pareto frontier relative to an inference-only comparison.
+\paragraph{H2.} Adding sensor capture, alignment, and thermal constraints shifts the feasible quality--energy--latency Pareto frontier relative to an inference-only comparison.
 
 \paragraph{H3.} Sustained continuous operation increases upper-tail latency or energy per accepted frame relative to short warm-up runs under at least one predeclared fixed pipeline condition.
 
 \section{Operationalization and study population}
 \subsection{Independent unit of analysis}
-An independent device-and-configuration workload run; consecutive frames from one run are clustered.
+The independent unit of analysis is a device-and-configuration workload run; consecutive frames within a run remain clustered.
 
 \subsection{Data, sensors and ground-truth requirements}
-Named embedded device, camera and compute configuration, independent physical power meter, idle/reference traces, acquisition and processing timestamps, memory logs, detector version and legally usable labelled scene workloads. Data and models will be versioned with checksums, licensing information, instrument parameters, selection rules and clock provenance. The held-out test cohort must be independent at the acquisition-session, scene or participant level rather than at the individual frame level.
+Required artifacts include a named embedded device, camera and compute configuration, independent physical power meter, idle/reference traces, acquisition and processing timestamps, memory logs, detector version, and legally usable labeled scene workloads. Data and models will be versioned with checksums, licensing information, instrument parameters, selection rules, and clock provenance. The held-out test cohort must be independent at the acquisition-session, scene, or participant level rather than at the frame level.
 
 \subsection{Primary and secondary endpoints}
-The primary estimand is defined as follows: Instrumented Joules per complete accepted frame for a configuration satisfying predeclared minimum recall, false-positive-per-frame and latency constraints.
+The primary estimand is instrumented joules per complete accepted frame for a configuration satisfying predeclared minimum recall, false-positive-per-frame, and latency constraints.
 
-The secondary measurements will be: Power distribution, input-to-output p50/p95/p99 delay, peak RAM/flash, sustained FPS, thermal state, drop fraction and number of infeasible conditions. The exact numerator, denominator, outcome threshold and permitted exclusions must be fixed in the protocol before inferential analysis.
+Secondary measures include power distribution, input-to-output p50/p95/p99 delay, peak RAM/flash, sustained FPS, thermal state, drop fraction, and the count of infeasible conditions. Exact numerators, denominators, outcome thresholds, and permitted exclusions must be frozen in the protocol prior to inferential analysis.
 
 \section{Planned experiments and research sequence}
 \subsection{A. Instrumentation calibration and accounting boundary}
-Select a specified embedded target, compatible sensor modes and a physical power instrument with documented sample rate and placement. Measure idle baseline, warm-up, thermal and supply-state effects; lock pipeline boundaries and input resolution.
+Select a specified embedded target, compatible sensor modes, and a physical power instrument with documented sample rate and placement. Measure idle baseline, warm-up, thermal, and supply-state effects, then lock pipeline boundaries and input resolution.
 
 \subsection{B. Repeatable fixed-mode measurement}
-Run matched labelled scene workloads with fixed RGB, fixed LWIR and fixed dual-stream processing. Randomize configuration order and repeat sessions, logging acquisition-to-output timestamps, peak RAM/flash, power traces and disabled configurations.
+Run matched labeled scene workloads with fixed RGB, fixed LWIR, and fixed dual-stream processing. Randomize configuration order and repeat sessions while logging acquisition-to-output timestamps, peak RAM/flash, power traces, and disabled configurations.
 
 \subsection{C. Sustained-load feasibility test}
-Repeat long enough to identify thermal throttling, memory pressure, bandwidth effects and processing deadline misses. Report p50/p95/p99 latency, throughput and energy integrated over the full workload, not only model inference.
+Run long enough to expose thermal throttling, memory pressure, bandwidth limits, and processing deadline misses. Report p50/p95/p99 latency, throughput, and energy integrated across the full workload rather than model inference alone.
 
 \subsection{D. Quality-constrained operating envelope}
-Independently validate recall and false positives at frozen thresholds and identify configurations satisfying minimum detection quality and latency. Compute energy cost only for feasible configurations while explicitly listing failures to meet constraints.
+Independently validate recall and false positives at frozen thresholds and identify configurations meeting minimum detection quality and latency. Compute energy cost only for feasible configurations while explicitly listing failed constraints.
 
 \section{Comparative design and statistical inference}
-Integrate physical power with explicit idle correction and instrumentation uncertainty. Compare paired independent runs; report device-run confidence intervals and detection-quality estimates on separate held-out scenes. Model warm-up and thermal changes rather than discarding them. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.
+Integrate physical power with explicit idle correction and instrumentation uncertainty. Compare paired independent runs, reporting device-run confidence intervals alongside detection-quality estimates on separate held-out scenes. Model warm-up and thermal drift rather than discarding them. Where human participants or independent trajectories are needed, sample size must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results, and sensitivity across failure strata. Freeze thresholds, model configurations, and exclusion criteria before final testing.
 
 \section{Evidence gates, reproducibility and ethical boundary}
-Physical target-device power measurement is required. No energy claims from host-side processing timings, simulator performance or marketing TOPS values. Each study phase will preserve source SHA or release, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence is distinct from measured hardware outcomes. Participant studies require prior ethical review and consent.
+Physical target-device power measurement is mandatory; no energy claims may rely on host-side timing, simulator performance, or marketing TOPS values. Each study phase will preserve the source SHA or release tag, configuration, labels, independent oracle, random seeds, raw event timing, and an auditable trace from inputs to computed figures. Simulated evidence remains distinct from measured hardware outcomes, and participant studies require prior ethical review and consent.
 
 \section{Results}
-Empirical results, tables and uncertainty intervals will be incorporated after execution of the documented evaluation protocol and independent verification of the input evidence.
+Empirical results, tables, and uncertainty intervals will be added after executing the documented evaluation protocol and independently verifying the input evidence.
 
 \section{Discussion}
-The planned comparison is intended to determine whether the proposed mechanism yields an identifiable gain over the stated controls. Interpretation must distinguish failure of a scientific hypothesis from an incomplete implementation, and should describe practical operating conditions under which conclusions remain valid.
+The planned comparison will quantify how full-pipeline sensing, alignment, and thermal behavior alter the energy cost of embedded RGB/LWIR detection relative to inference-only estimates. Interpretation must distinguish failure of the scientific hypotheses from incomplete instrumentation, and specify the hardware and workload envelope under which conclusions hold.
 
 \section{Conclusion}
-This study defines a testable research problem, matched comparators and a primary evaluation target. A substantive empirical conclusion remains conditional on reproducible measurements and appropriate methodological review.
+This protocol defines a falsifiable embedded-energy benchmark with physical power metering, matched quality constraints, and an end-to-end joules-per-frame primary endpoint. Empirical conclusions remain contingent on reproducible hardware measurements and completed methodological review.
 
 \section{Data and code availability}
-The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan, not a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
 \begin{thebibliography}{9}
 \bibitem{source1} SDR-YOLO: Scale-Selective Detail Residual Enhanced YOLO for Visible-Thermal Object Detection. Remote Sensing 18(18), 3216 (2026). \url{https://www.mdpi.com/2072-4292/18/18/3216}.
 \bibitem{source2} Mitigating Spectral Imbalance and Detail Attenuation in RGB-Thermal Object Detection via Frequency-Guided Multimodal Fusion. Sensors 26(13), 4145 (2026). \url{https://doi.org/10.3390/s26134145}.
