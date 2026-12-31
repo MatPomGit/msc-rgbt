@@ -9,7 +9,7 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \title{Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.4.6 -- 7 December 2026\\\textit{Prospective draft; CONDITIONAL\_DESIGN / UNFROZEN}}
 
 \begin{document}
@@ -18,6 +18,8 @@
 \begin{abstract}
 Thermal object detectors are evaluated on targets that occupy different areas of an image, but bounding-box size is not a direct measurement of native optical resolution. This prospective study estimates the association between source-annotated long-wave infrared (LWIR) car footprint and localization-qualified detection recall at a validation-locked false-alert operating point. The candidate footprint proxy is \(s=\sqrt{wh}\), computed from COCO \texttt{xywh} boxes on the declared export grid, with candidate strata below 8 pixels, from 8 to below 16 pixels, and at least 16 pixels. A fixed detector will be evaluated against existing source annotations using same-class, one-to-one matching at IoU \(\geq 0.50\). A confidence threshold will be selected on validation data only under a candidate ceiling of 0.10 unmatched detections per source-labeled frame and will not be retuned on the untouched test set. The primary candidate contrast is an equally weighted, acquisition-level recall difference between the small and reference strata, contingent on verified independent acquisition identifiers and adequate paired-bin support; otherwise, results will remain descriptive and relative to the supplied labels. No admitted empirical detector results are currently available. Dataset rights, release identity, checkpoint lineage, acquisition independence, and the artifact-specific protocol freeze remain outstanding. The study does not claim causal pixel effects, native optical limits, physical detection range, or robot-deployment performance.
 \end{abstract}
+\noindent\textbf{Keywords:} LWIR, thermal detection, target footprint, localization recall, RGB-thermal perception
+
 
 \section{Introduction}
 Small thermal targets are difficult to localize because their image representations contain limited spatial detail and may suffer from low contrast, occlusion, blur, and background clutter. Yet apparent bounding-box area is not equivalent to an object's physical angular extent or the number of independent samples captured by a camera. Resizing, cropping, annotation conventions, and image export can alter the relationship between image coordinates and the sensor's native focal plane. Benchmarks built on supplied labels must therefore separate source-grid detector performance from claims about intrinsic optical resolution.
@@ -167,6 +169,12 @@ This manuscript defines a prospective source-GT-relative evaluation of LWIR car 
 
 \section{Data and code availability}
 The candidate dataset is distributed through the official Teledyne FLIR access portal and is subject to provider terms. The exact applicable agreement and local acceptance record have not yet been verified; no raw dataset redistribution is proposed. Analysis code and provenance contracts are maintained in \texttt{MatPomGit/msc-rgbt}. Public result artifacts will be limited to permitted, redacted summaries after the relevant evidence and author gates pass.
+
+\section{Discussion}
+Interpreting the proposed benchmark or localization-qualified metric requires separating detector sensitivity from calibration artifacts and dataset-specific footprint assumptions. Confirming practical utility requires frozen evaluation across held-out sensors and scenarios.
+
+\section{Ethics and regulatory status}
+No human-subjects data have been collected in this prospective engineering study. Any subsequent evaluation involving human participants will require institutional ethics approval, informed consent, and physical-safety oversight.
 
 \begin{thebibliography}{10}
 \bibitem{flirportal} Teledyne FLIR. (n.d.). \textit{ADAS dataset}. Retrieved December 4, 2026, from \url{https://oem.flir.com/solutions/automotive/adas-dataset-form/}.

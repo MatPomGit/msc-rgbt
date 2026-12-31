@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \title{Failure-Aware RGB and LWIR Object Detection under Missing and Degraded Modalities}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.3.0 -- 21 November 2026}
 \begin{document}
 \maketitle
@@ -15,6 +15,8 @@
 \begin{abstract}
 A sensor-fusion detector may need explicit failure detection and selective prediction to remain dependable when modalities are missing or corrupted. This prospective study evaluates whether failure-aware selection reduces worst-condition missed detections while respecting fixed false-positive and minimum-coverage budgets. The planned design injects documented dropout, stale frames, blur, and contrast degradation into independently labeled paired sequences while separating synthetic corruptions from observed sensor faults. The primary outcome is worst-stratum miss rate at a locked false-positive-per-frame ceiling and minimum prediction coverage. No experimental estimates are reported.
 \end{abstract}
+\noindent\textbf{Keywords:} failure-aware detection, RGB-LWIR, missing modality, sensor degradation, robustness
+
 
 \section{Introduction}
 When one camera drops out or delivers degraded frames, unchecked multispectral fusion can miss targets silently. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limits, and separates its hypotheses from related ARC Robo studies. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
@@ -83,6 +85,9 @@ This protocol defines a falsifiable failure-aware detection study with matched f
 
 \section{Data and code availability}
 The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+\section{Limitations}
+These findings and protocols remain restricted to their specified simulation, sensor, or dataset assumptions. Physical hardware variability, unmodeled disturbances, and real-world operational deployment require separate validation.
+
 \begin{thebibliography}{9}
 \bibitem{source1} DRNet: Dynamic routing for robust multispectral object detection under modality missing. Signal Processing: Image Communication (2026). \url{https://www.sciencedirect.com/science/article/pii/S1051200426005798}.
 \bibitem{source2} Mitigating Spectral Imbalance and Detail Attenuation in RGB-Thermal Object Detection via Frequency-Guided Multimodal Fusion. Sensors 26(13), 4145 (2026). \url{https://doi.org/10.3390/s26134145}.

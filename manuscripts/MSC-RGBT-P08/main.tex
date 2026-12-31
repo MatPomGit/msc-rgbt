@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \title{Propagating Spatiotemporal Calibration Uncertainty into RGB and LWIR Detection Risk}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.3.0 -- 21 November 2026}
 \begin{document}
 \maketitle
@@ -15,6 +15,8 @@
 \begin{abstract}
 Physical camera and clock uncertainties can be propagated into predictive bounds on detection-association error. This prospective study tests whether calibrated spatiotemporal uncertainty models yield valid held-out prediction coverage for fusion-induced detection errors. The planned design measures independent calibration sessions using reference targets and common exposure-time evidence, propagates uncertainty through association, and evaluates bounds on separate scenes. The primary outcome is observed held-out coverage error of predeclared fusion-association risk bounds. No experimental estimates are reported.
 \end{abstract}
+\noindent\textbf{Keywords:} calibration uncertainty, uncertainty propagation, spatiotemporal error, RGB-LWIR detection
+
 
 \section{Introduction}
 Average reprojection residuals obscure session-to-session variation in spatial and temporal alignment during RGB/LWIR fusion. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limits, and separates its hypotheses from related ARC Robo studies. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
@@ -83,6 +85,9 @@ This protocol defines a falsifiable uncertainty-propagation study with session-l
 
 \section{Data and code availability}
 The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+\section{Limitations}
+These findings and protocols remain restricted to their specified simulation, sensor, or dataset assumptions. Physical hardware variability, unmodeled disturbances, and real-world operational deployment require separate validation.
+
 \begin{thebibliography}{9}
 \bibitem{source1} Autonomous-Targetless Extrinsic Calibration of Thermal, RGB, and LiDAR Sensors. IEEE Transactions on Instrumentation and Measurement (2024). DOI: 10.1109/TIM.2024.3480237. \url{https://doi.org/10.1109/TIM.2024.3480237}.
 \bibitem{source2} Misaligned Visible-Thermal Object Detection: A Drone-Based Benchmark and Baseline. IEEE (2024). \url{https://ieeexplore.ieee.org/abstract/document/10522939}.

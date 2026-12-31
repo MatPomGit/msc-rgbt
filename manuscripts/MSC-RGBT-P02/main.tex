@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \title{Exposure-Time Registration and Geometric Synchronization for RGB and Infrared Sensor Fusion}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.3.0 -- 21 November 2026}
 \begin{document}
 \maketitle
@@ -15,6 +15,8 @@
 \begin{abstract}
 Multispectral fusion depends on physically meaningful exposure timing and spatial registration rather than frame-arrival order alone. This prospective study asks whether verified exposure-time alignment and geometric registration improve held-out object detection over unsynchronized and single-modality baselines. The planned design collects or reuses calibrated paired RGB/LWIR sequences with documented exposure clocks, common-time transforms, and independently assessed alignment residuals. The primary outcome is held-out detection recall at a fixed false-positive rate, with measured temporal skew and spatial registration error serving as explanatory variables. No experimental estimates are reported.
 \end{abstract}
+\noindent\textbf{Keywords:} RGB-IR registration, exposure-time synchronization, geometric calibration, multimodal sensors
+
 
 \section{Introduction}
 Reliable RGB/LWIR fusion requires accurate knowledge of when each sensor exposed the scene and how its pixel grid maps onto the other modality, not merely the order in which frames arrive. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limitations, and distinguishes its hypotheses from related ARC Robo studies. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
@@ -83,6 +85,9 @@ This protocol defines a falsifiable registration study with matched comparators,
 
 \section{Data and code availability}
 The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+\section{Limitations}
+These findings and protocols remain restricted to their specified simulation, sensor, or dataset assumptions. Physical hardware variability, unmodeled disturbances, and real-world operational deployment require separate validation.
+
 \begin{thebibliography}{9}
 \bibitem{source1} Autonomous-Targetless Extrinsic Calibration of Thermal, RGB, and LiDAR Sensors. IEEE Transactions on Instrumentation and Measurement (2024). DOI: 10.1109/TIM.2024.3480237. \url{https://doi.org/10.1109/TIM.2024.3480237}.
 \bibitem{source2} Misaligned Visible-Thermal Object Detection: A Drone-Based Benchmark and Baseline. IEEE (2024). \url{https://ieeexplore.ieee.org/abstract/document/10522939}.

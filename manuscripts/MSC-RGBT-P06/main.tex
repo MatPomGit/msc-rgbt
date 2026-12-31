@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \title{Identity-Preserving Multi-Object Tracking in RGB and Long-Wave Infrared Video}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.3.0 -- 21 November 2026}
 \begin{document}
 \maketitle
@@ -15,6 +15,8 @@
 \begin{abstract}
 Multi-object tracking depends on temporal association and independently annotated identities rather than frame-level detection accuracy alone. This prospective study asks whether modality-aware temporal association lowers identity switches during occlusion and intermittent sensing compared with fixed-fusion and single-modality trackers. The planned design uses legally available paired RGB/LWIR video with verified timestamps, persistent object IDs, and sequence-disjoint training and test partitions. The primary outcome is identity switches per annotated trajectory, with IDF1 and HOTA reported as secondary tracking metrics where annotations permit. No experimental estimates are reported.
 \end{abstract}
+\noindent\textbf{Keywords:} multi-object tracking, identity preservation, RGB-LWIR, thermal video, data association
+
 
 \section{Introduction}
 High per-frame detection recall does not guarantee that a perception system maintains consistent object identities across time. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limits, and separates its hypotheses from related ARC Robo studies. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
@@ -83,6 +85,9 @@ This protocol defines a falsifiable multi-object tracking study with frozen base
 
 \section{Data and code availability}
 The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+\section{Limitations}
+These findings and protocols remain restricted to their specified simulation, sensor, or dataset assumptions. Physical hardware variability, unmodeled disturbances, and real-world operational deployment require separate validation.
+
 \begin{thebibliography}{9}
 \bibitem{source1} M3OT: A Multi-Drone Multi-Modality dataset for Multi-Object Tracking. Scientific Data 12, 1927 (2025). \url{https://doi.org/10.1038/s41597-025-06204-0}.
 \bibitem{source2} Tan et al. What You Have is What You Track: Adaptive and Robust Multimodal Tracking. ICCV (2025), pp. 3455-3465. \url{https://openaccess.thecvf.com/content/ICCV2025/html/Tan_What_You_Have_is_What_You_Track_Adaptive_and_Robust_ICCV_2025_paper.html}.

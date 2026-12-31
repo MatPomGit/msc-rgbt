@@ -7,7 +7,7 @@
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
 \title{Energy-Constrained Adaptive Sensor Selection for RGB and Thermal Perception}
-\author{Mateusz Pomianek}
+\author{Mateusz Pomianek \\ ORCID: 0000-0001-7769-8919}
 \date{Version 0.3.0 -- 21 November 2026}
 \begin{document}
 \maketitle
@@ -15,6 +15,8 @@
 \begin{abstract}
 Dynamic selection among RGB, thermal, and dual sensing may lower actual energy consumption while preserving perception quality. This prospective study tests whether an on-device sensing policy reduces measured energy expenditure relative to fixed pipelines without violating predefined detection constraints. The planned design executes a dynamic sensor-mode policy on a target device with physical power metering, controllable capture modes, synchronized annotated sequences, and documented switching overhead. The primary outcome is measured joules per independently evaluated scene or sequence while satisfying locked detection-performance bounds. No experimental estimates are reported.
 \end{abstract}
+\noindent\textbf{Keywords:} adaptive sensor selection, energy constraints, RGB-thermal perception, embedded robotics
+
 
 \section{Introduction}
 Continuously operating both RGB and thermal streams can waste power during conditions where a single modality suffices. This protocol is framed as a falsifiable comparison that tests alternative explanations, documents measurement limits, and separates its hypotheses from related ARC Robo studies. Both the observation sources and interpretive assumptions must be fixed before any confirmatory comparison.
@@ -83,6 +85,9 @@ This protocol defines a falsifiable adaptive-sensing study with physical power m
 
 \section{Data and code availability}
 The source project \texttt{MatPomGit/arc-rgbt} remains the authority for the underlying research protocol; this local document is an ARC Robo prospective research plan rather than a duplicate final manuscript. Dataset permissions, input manifests, source commits, evaluation scripts, and permitted public artifacts will be identified in the final version. No participant records or proprietary instrumentation details are included here.
+\section{Limitations}
+These findings and protocols remain restricted to their specified simulation, sensor, or dataset assumptions. Physical hardware variability, unmodeled disturbances, and real-world operational deployment require separate validation.
+
 \begin{thebibliography}{9}
 \bibitem{source1} SDR-YOLO: Scale-Selective Detail Residual Enhanced YOLO for Visible-Thermal Object Detection. Remote Sensing 18(18), 3216 (2026). \url{https://www.mdpi.com/2072-4292/18/18/3216}.
 \bibitem{source2} Adaptive feature fusion and task-dynamic alignment for real-time object detection on edge devices. Expert Systems with Applications (2025). \url{https://www.sciencedirect.com/science/article/pii/S0957417425019608}.
