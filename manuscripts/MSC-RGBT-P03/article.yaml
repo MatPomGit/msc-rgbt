@@ -48,7 +48,10 @@ study:
         name: Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint.
         unit: null
         definition: Physically measured Joules per accepted end-to-end frame including acquisition, preprocessing, pairing and output, conditional on a predeclared detection-quality constraint.
-      secondary: []
+      secondary:
+      - name: Secondary outcomes
+        unit: null
+        definition: Secondary measures include power distribution, input-to-output p50/p95/p99 delay, peak RAM/flash, sustained FPS, thermal state, drop fraction, and the count of infeasible conditions.
     analysis:
       methods:
       - Integrate physical power with explicit idle correction and instrumentation uncertainty. Compare paired independent runs; report device-run confidence intervals and detection-quality estimates on separate held-out scenes. Model warm-up and thermal changes rather than discarding them. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.

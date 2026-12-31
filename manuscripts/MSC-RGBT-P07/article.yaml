@@ -46,7 +46,10 @@ study:
         name: Difference in measured Joules per complete evaluated scene between adaptive sensing and the best feasible fixed sensor mode at matched quality and latency.
         unit: null
         definition: Difference in measured Joules per complete evaluated scene between adaptive sensing and the best feasible fixed sensor mode at matched quality and latency.
-      secondary: []
+      secondary:
+      - name: Secondary outcomes
+        unit: null
+        definition: Secondary measures include switching overhead, switched-mode count, quality-budget failures, sustained FPS, memory, and p95/p99 latency.
     analysis:
       methods:
       - Use paired device-run energy differences and confidence intervals against the best feasible fixed-mode comparator. Report cost and false-alert trade-offs jointly and include all rejected/unprocessable runs. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.

@@ -48,7 +48,10 @@ study:
         name: Difference in worst-stratum missed-detection risk between failure-aware and fixed-fusion policies at a frozen false-alarm ceiling and minimum accepted prediction coverage.
         unit: null
         definition: Difference in worst-stratum missed-detection risk between failure-aware and fixed-fusion policies at a frozen false-alarm ceiling and minimum accepted prediction coverage.
-      secondary: []
+      secondary:
+      - name: Secondary outcomes
+        unit: null
+        definition: Secondary measures include accepted prediction fraction, risk-coverage AURC, false-confidence rate, fault-detection sensitivity, latency, and healthy-condition recall.
     analysis:
       methods:
       - Use sequence-level clustered risk intervals and a predefined worst-stratum contrast; report abstention and accepted coverage together with misses. Check healthy-condition non-inferiority and adjust multiplicity for confirmatory fault strata. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.

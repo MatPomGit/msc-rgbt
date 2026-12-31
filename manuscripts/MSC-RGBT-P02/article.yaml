@@ -49,7 +49,10 @@ study:
         name: Paired scene-disjoint difference in detection recall between verified exposure-calibrated fusion and the strongest frozen alternative, at matched false alerts per frame.
         unit: null
         definition: Paired scene-disjoint difference in detection recall between verified exposure-calibrated fusion and the strongest frozen alternative, at matched false alerts per frame.
-      secondary: []
+      secondary:
+      - name: Secondary outcomes
+        unit: null
+        definition: Secondary measures include cross-modal association precision, spatial reprojection residuals, inter-exposure time skew, coverage of the valid overlap region, and end-to-end latency.
     analysis:
       methods:
       - Use paired per-sequence contrasts and mixed regression with temporal skew, geometric residual, object speed and their interactions. Report sensor/scene-stratified uncertainty and compare at matched false-positive points. Do not optimize calibration or fusion on final test scenes. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.

@@ -48,7 +48,10 @@ study:
         name: Target-domain recall difference between bounded adaptation and source-only inference at a fixed false-positive-per-frame operating point.
         unit: null
         definition: Target-domain recall difference between bounded adaptation and source-only inference at a fixed false-positive-per-frame operating point.
-      secondary: []
+      secondary:
+      - name: Secondary outcomes
+        unit: null
+        definition: Secondary measures include source-to-target generalization gap, calibration, per-class and object-size recall, adaptation cost, and latency.
     analysis:
       methods:
       - Report cohort-stratified paired effects and interval estimates, avoiding unsupported inference from a single device pair. Where independent domain count is small, describe limits rather than fitting overconfident cross-domain random effects. When human participants or independent trajectories are needed, their number must follow a documented power simulation or precision calculation after a feasible pilot. Report uncertainty, negative results and sensitivity to failure strata. Thresholds, model configurations and exclusion criteria must be frozen before final testing.
