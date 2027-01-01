@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import pytest
 
-ANALYSES = Path(__file__).resolve().parents[1] / "publications/P01/analyses"
+ANALYSES = Path(__file__).resolve().parents[1] / "manuscripts/MSC-RGBT-P01/analyses"
 
 
 def baseline():

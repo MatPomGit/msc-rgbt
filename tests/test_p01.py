@@ -5,7 +5,7 @@ import pytest
 
 from arc_rgbt.e00 import run
 
-SCRIPT = Path(__file__).resolve().parents[1] / "publications/P01/analyses/summarize_e00.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "manuscripts/MSC-RGBT-P01/analyses/summarize_e00.py"
 
 
 def test_p01_reproducible_analysis_and_source_guard(tmp_path):
