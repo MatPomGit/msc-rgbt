@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P01
+  completion_percent: 30
   title: Source-Annotated LWIR Target Footprint and Localization-Qualified Detection Recall at a Validation-Locked False-Alert Operating Point
   area: perception
   research_state: planned

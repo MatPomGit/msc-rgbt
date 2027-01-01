@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P04
+  completion_percent: 25
   title: Odporność detekcji przy uszkodzonych lub brakujących modalnościach
   area: perception
   research_state: planned

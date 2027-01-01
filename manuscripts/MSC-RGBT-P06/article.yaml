@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P06
+  completion_percent: 25
   title: Śledzenie tożsamości obiektów w obrazie RGB/LWIR
   area: perception
   research_state: planned

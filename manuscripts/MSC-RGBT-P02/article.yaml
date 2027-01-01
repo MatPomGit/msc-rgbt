@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P02
+  completion_percent: 25
   title: Rejestracja ekspozycji i synchronizacja fuzji RGB/IR
   area: perception
   research_state: planned

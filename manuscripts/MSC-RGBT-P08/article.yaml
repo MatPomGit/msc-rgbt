@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P08
+  completion_percent: 15
   title: Propagacja niepewności kalibracji i czasu do ryzyka detekcji
   area: perception
   research_state: deferred
