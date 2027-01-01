@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent
 STATE = Path(os.getenv("LOCALAPPDATA") or Path.home() / ".local" / "share") / "arc-rgbt"
 SETTINGS = STATE / "settings.json"
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-PIPELINE = ROOT / "publications/P01/analyses/run_local_pipeline.py"
+PIPELINE = ROOT / "manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py"
 OFFICIAL_FLIR = "https://oem.flir.com/solutions/automotive/adas-dataset-form/"
 # Future algorithms register here; experiment lifecycle and logs remain shared.
 EXPERIMENTS = {
