@@ -10,7 +10,7 @@ import pytest
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
-    / "publications/P01/analyses/run_local_pipeline.py"
+    / "manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py"
 )
 SPEC = importlib.util.spec_from_file_location("p01_local_pipeline", SCRIPT)
 assert SPEC and SPEC.loader

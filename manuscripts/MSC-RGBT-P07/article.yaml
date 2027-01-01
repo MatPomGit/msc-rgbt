@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P07
+  completion_percent: 15
   title: Adaptacyjny dobór sensora względem zużycia energii
   area: perception
   research_state: deferred

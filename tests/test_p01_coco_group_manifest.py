@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 SCRIPT = (Path(__file__).resolve().parents[1]
-          / "publications/P01/analyses/build_coco_group_manifest.py")
+          / "manuscripts/MSC-RGBT-P01/analyses/build_coco_group_manifest.py")
 
 
 def write_json(path, value):
@@ -490,7 +490,7 @@ def write_multipart_parts(tmp_path, train, validation, *, omit_train_image=None)
 
 def run_multipart_reader(tmp_path, output):
     script = (Path(__file__).resolve().parents[1]
-              / "publications/P01/analyses/read_flir_multipart_coco.py")
+              / "manuscripts/MSC-RGBT-P01/analyses/read_flir_multipart_coco.py")
     return subprocess.run([
         sys.executable, str(script), "--parts-dir", str(tmp_path),
         "--output-dir", str(output),

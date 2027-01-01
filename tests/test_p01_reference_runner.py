@@ -10,7 +10,10 @@ import pytest
 from arc_rgbt.p01_metrics import native_footprint_recall
 from arc_rgbt.p01_reporting import build_preview, render, sha256
 
-SCRIPT = Path(__file__).resolve().parents[1] / "publications/P01/analyses/run_coco_reference.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[1]
+    / "manuscripts/MSC-RGBT-P01/analyses/run_coco_reference.py"
+)
 SPEC = importlib.util.spec_from_file_location("run_coco_reference", SCRIPT)
 runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)

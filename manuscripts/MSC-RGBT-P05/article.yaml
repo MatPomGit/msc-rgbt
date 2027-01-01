@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P05
+  completion_percent: 25
   title: Transfer detektorów pomiędzy sensorami i domenami
   area: perception
   research_state: planned

@@ -2,6 +2,7 @@ schema_version: 1
 metadata:
   schema_version: 3
   id: MSC-RGBT-P03
+  completion_percent: 25
   title: 'Koszt stałego przetwarzania RGB/LWIR na urządzeniu: pamięć, opóźnienie i energia'
   area: perception
   research_state: planned

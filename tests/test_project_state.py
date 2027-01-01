@@ -62,8 +62,15 @@ def test_eight_publication_entries_are_unique_and_have_reviewable_protocols():
             "core_planned" if paper_id in CORE_IDS else "optional_hold_evidence"
         )
         assert entry["activation"] == expected
-        for relpath in ("README.md", "hypotheses/README.md", "protocol/README.md"):
-            assert (ROOT / "publications" / paper_id / relpath).is_file()
+        article_id = f"MSC-RGBT-{paper_id}"
+        folder = ROOT / "manuscripts" / article_id
+        article_path = folder / "article.yaml"
+        assert article_path.is_file()
+        article = yaml.safe_load(article_path.read_text(encoding="utf-8"))
+        assert article["metadata"]["id"] == article_id
+        assert isinstance(article["overview"], str) and article["overview"].strip()
+        for relpath in ("hypotheses/README.md", "protocol/README.md"):
+            assert (folder / relpath).is_file()
         assert paper_id in state["evidence_state"]
 
     # Physical measurements and independently validated data are not available.

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = (Path(__file__).resolve().parents[1] /
-          "publications/P01/analyses/audit_group_feasibility.py")
+          "manuscripts/MSC-RGBT-P01/analyses/audit_group_feasibility.py")
 spec = importlib.util.spec_from_file_location("p01_group_feasibility", SCRIPT)
 audit = importlib.util.module_from_spec(spec)
 assert spec.loader is not None

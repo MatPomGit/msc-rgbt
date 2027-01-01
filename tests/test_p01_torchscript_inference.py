@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 SCRIPT = (Path(__file__).resolve().parents[1]
-          / "publications/P01/analyses/predict_torchscript_coco.py")
+          / "manuscripts/MSC-RGBT-P01/analyses/predict_torchscript_coco.py")
 SPEC = importlib.util.spec_from_file_location("p01_predict_torchscript_coco", SCRIPT)
 sys.path.insert(0, str(SCRIPT.parent))
 predictor = importlib.util.module_from_spec(SPEC)
