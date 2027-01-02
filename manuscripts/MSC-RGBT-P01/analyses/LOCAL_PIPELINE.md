@@ -1,11 +1,59 @@
 # P01 local end-to-end runner (Windows / Fedora)
 
-The **validation-only** entrypoint is `publications/P01/analyses/run_local_pipeline.py`.
+The **validation-only** entrypoint is `manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py`.
 It reuses the existing multipart FLIR COCO reader, source-video split checks,
 scratch Faster R-CNN / MobileNetV3 training, TorchScript inference, and
 source-GT-relative COCO scoring. It does **not** open held-out test data or
 authorise Tier B physical sensor claims. It does not create a new annotation
 workstream.
+
+## Andromeda: automatic manufacturer dataset download
+
+Double-click `download-flir.bat` from the repository root (Python 3.12;
+no venv or Torch required). Review the applicable FLIR terms in the
+[official portal](https://adas-dataset-v2.flirconservator.com/) and type
+`YES` only if you are entitled to download/use the files. Alternatively:
+
+```powershell
+.\download-flir.bat --data-root D:\data\FLIR
+```
+
+The default is `D:\data\FLIR` on Windows if D: exists, otherwise
+`~/data/FLIR`. The output layout is:
+
+```text
+FLIR/
+  FLIR_ADAS_v2/
+    FLIR_ADAS_v2.zip.00 ... FLIR_ADAS_v2.zip.11
+    metadata/
+      md5sums_parts.txt
+      README.txt
+      rgb_to_thermal_vid_map.json
+      download_manifest.json
+```
+
+Only the original 12-part distribution is acquired (approximately 11.8 GB),
+not also its redundant full ZIP. It contains the RGB and thermal data and
+source annotations used by this project. The tool resolves the actual links
+on the manufacturer portal, compares its published MD5 list to a pinned
+reference, checks each completed part and computes SHA-256 from the bytes.
+Existing verified files are skipped, interrupted transfers resume where
+supported, and temporary files remain available for retry. An existing
+final file with the wrong checksum or invalid metadata is preserved and must
+be moved aside. Newly downloaded invalid metadata is retried before promotion.
+The locally generated manifest uses the existing pipeline's SHA-256 schema;
+local hashes are not manufacturer-published SHA-256 values. If the
+manufacturer changes a link or checksum, stop and review the release.
+No files are extracted, no test-set images or labels are analysed, and no
+data are sent to GitHub. Download success is not scientific data admission,
+licence verification or a validation result.
+
+Run the existing validation-only launcher afterwards (from the repository
+root, after environment setup and confirming lawful source use):
+
+```powershell
+.venv\Scripts\python.exe manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py --parts-dir "D:\data\FLIR\FLIR_ADAS_v2" --download-manifest "D:\data\FLIR\FLIR_ADAS_v2\metadata\download_manifest.json" --work-dir "D:\P01_runs\run_001" --rights-acknowledged --device cuda
+```
 
 ## Windows: double-click P01.bat
 
@@ -135,13 +183,13 @@ still records source rights and native optics as unverified.
 ### Run on Windows
 
 ```powershell
-.venv\Scripts\python.exe publications/P01/analyses/run_local_pipeline.py --parts-dir "D:\FLIR_ADAS_v2" --work-dir "D:\P01_runs\run_001" --rights-acknowledged --device cuda --publish
+.venv\Scripts\python.exe manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py --parts-dir "D:\FLIR_ADAS_v2" --work-dir "D:\P01_runs\run_001" --rights-acknowledged --device cuda --publish
 ```
 
 ### Run on Fedora
 
 ```bash
-.venv/bin/python publications/P01/analyses/run_local_pipeline.py --parts-dir "$HOME/data/FLIR_ADAS_v2" --work-dir "$HOME/p01_runs/run_001" --rights-acknowledged --device cuda --publish
+.venv/bin/python manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py --parts-dir "$HOME/data/FLIR_ADAS_v2" --work-dir "$HOME/p01_runs/run_001" --rights-acknowledged --device cuda --publish
 ```
 
 Each work directory must be new and outside Git. No `--publish` means local
@@ -201,7 +249,7 @@ held-out experiment. The run is not complete until real local data and GPU
 If scientific-results PR publication fails due to missing credentials or
 the absence of a controller-authorised results PR, local evidence is retained.
 Use BAT menu option 5 to retry publishing without retraining, or run
-`python publications/P01/analyses/run_local_pipeline.py --publish-summary PATH`
+`python manuscripts/MSC-RGBT-P01/analyses/run_local_pipeline.py --publish-summary PATH`
 with a previously completed `summary.json`, without retraining.
 The publisher verifies a strict nested validation-only evidence schema and
 rejects unsupported statuses, unexpected fields, unsafe strings and paths.

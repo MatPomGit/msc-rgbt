@@ -30,3 +30,7 @@ Dla istniejącego, zgodnego raportu holdoutu jawnie dodaj `--split holdout`.
 Opcja `--manuscript-preview` wymaga Inkscape i pdfLaTeX. Łącz zdania
 z wejściem przez identyfikatory i wskaźniki w `results_claims.json`; kontroluj
 skróty w `report_manifest.json`. Podgląd nie zastępuje dopuszczenia danych.
+
+## Andromeda: pobieranie FLIR ADAS v2
+
+Uruchom `download-flir.bat` z katalogu repozytorium i potwierdź zgodny z warunkami dostęp do danych. Domyślna lokalizacja to `D:\data\FLIR\FLIR_ADAS_v2`, poza Git; można ją zmienić przez `--data-root`. Szczegóły w [instrukcji P01](../manuscripts/MSC-RGBT-P01/analyses/LOCAL_PIPELINE.md#andromeda-automatic-manufacturer-dataset-download). Nie uruchamiaj dwóch instancji jednocześnie; przy przerwie ponów to samo polecenie.
