@@ -8,7 +8,9 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 import time
+from collections.abc import Callable
 from html.parser import HTMLParser
 from http.client import HTTPException
 from pathlib import Path
@@ -144,13 +146,23 @@ def transfer(url: str, partial: Path) -> None:
             raise OSError("Incomplete response")
 
 
-def download(url: str, target: Path, expected_md5: str | None = None) -> str:
+def download(
+    url: str, target: Path, expected_md5: str | None = None,
+    validator: Callable[[Path], object] | None = None,
+) -> str:
     if target.is_symlink() or target.with_name(target.name + ".partial").is_symlink():
         raise ValueError(f"Refusing symbolic link: {target.name}")
     if target.exists():
         md5, sha = digests(target)
         if expected_md5 is not None and md5 != expected_md5:
             raise ValueError(f"Existing file checksum mismatch: {target.name}; move it aside")
+        if validator:
+            try:
+                validator(target)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Existing metadata invalid: {target.name}; move it aside"
+                ) from exc
         print(f"OK (existing): {target.name}", flush=True)
         return sha
 
@@ -164,6 +176,12 @@ def download(url: str, target: Path, expected_md5: str | None = None) -> str:
                 # A verified final file is never overwritten; only our temporary file is reset.
                 partial.unlink()
                 raise OSError(f"Checksum mismatch: {target.name}")
+            if validator:
+                try:
+                    validator(partial)
+                except ValueError as exc:
+                    partial.unlink()
+                    raise OSError(f"Invalid source metadata: {target.name}") from exc
             partial.replace(target)
             print(f"OK: {target.name}", flush=True)
             return sha
@@ -175,6 +193,31 @@ def download(url: str, target: Path, expected_md5: str | None = None) -> str:
             print(f"Retry {attempt + 2}/3: {target.name}", flush=True)
             time.sleep(2 ** attempt)
     raise RuntimeError("Unreachable retry state")
+
+
+def validate_json(path: Path) -> object:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validate_readme(path: Path) -> None:
+    readme = path.read_text(encoding="utf-8").lstrip()
+    if not readme or readme.lower().startswith(("<!doctype html", "<html")):
+        raise ValueError("FLIR README is not a text document")
+
+
+def write_manifest(path: Path, manifest: dict) -> None:
+    # Exclusive random temporary file in the same directory; close before Windows replace.
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".flir-", delete=False,
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(json.dumps(manifest, indent=2) + "\n")
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def default_root() -> Path:
@@ -195,15 +238,9 @@ def run(data_root: Path) -> None:
     links = discover_links()
     print(f"Dataset: {release}", flush=True)
     checksum_file = metadata / META[0]
-    download(links[META[0]], checksum_file)
-    read_checksum_list(checksum_file)
-    for name in META[1:]:
-        download(links[name], metadata / name)
-    # Detect common portal/login HTML responses masquerading as metadata.
-    json.loads((metadata / META[2]).read_text(encoding="utf-8"))
-    readme = (metadata / META[1]).read_text(encoding="utf-8").lstrip()
-    if not readme or readme.lower().startswith(("<!doctype html", "<html")):
-        raise ValueError("FLIR README is not a text document")
+    download(links[META[0]], checksum_file, validator=read_checksum_list)
+    download(links[META[1]], metadata / META[1], validator=validate_readme)
+    download(links[META[2]], metadata / META[2], validator=validate_json)
     missing = [name for name in PART_MD5 if not (release / name).exists()]
     if missing:
         print(f"Missing parts: {len(missing)}/12; free space: "
@@ -215,9 +252,7 @@ def run(data_root: Path) -> None:
         manifest[name] = {"url": links[name], "sha256": sha}
     # This local manifest works with the existing validation-only launcher.
     manifest_path = metadata / "download_manifest.json"
-    temp = manifest_path.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    temp.replace(manifest_path)
+    write_manifest(manifest_path, manifest)
     print(f"12/12 parts verified. Manifest: {manifest_path}", flush=True)
     print("Source files remain original ZIP parts; no holdout extraction or analysis.", flush=True)
 
