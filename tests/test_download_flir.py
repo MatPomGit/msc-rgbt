@@ -1,6 +1,7 @@
 """Offline downloader tests; no network or source images required."""
 import hashlib
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +62,37 @@ class DownloadTests(unittest.TestCase):
             with patch.object(flir.OPENER, "open", return_value=response):
                 flir.transfer(flir.PORTAL, path)
             self.assertEqual(path.read_bytes(), b"new")
+
+    def test_bad_metadata_is_retried_before_promotion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "metadata.json"
+
+            def transfer_fake(_url, partial):
+                partial.write_bytes(next(responses))
+
+            responses = iter((b"<html>login</html>", b'{"ok": true}'))
+            with (
+                patch.object(flir, "transfer", side_effect=transfer_fake) as transfer,
+                patch.object(flir.time, "sleep"),
+            ):
+                flir.download(flir.PORTAL, path, validator=flir.validate_json)
+                self.assertEqual(transfer.call_count, 2)
+            self.assertEqual(json.loads(path.read_text()), {"ok": True})
+            path.write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "move it aside"):
+                flir.download(flir.PORTAL, path, validator=flir.validate_json)
+            self.assertEqual(path.read_bytes(), b"invalid")
+
+    def test_manifest_ignores_preexisting_fixed_temp_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "download_manifest.json"
+            sentinel = path.with_suffix(".json.tmp")
+            sentinel.write_bytes(b"preserve")
+            flir.write_manifest(path, {"part": {"sha256": "a" * 64}})
+            self.assertEqual(sentinel.read_bytes(), b"preserve")
+            self.assertEqual(json.loads(path.read_text()), {"part": {"sha256": "a" * 64}})
+            self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
+                             ["download_manifest.json", "download_manifest.json.tmp"])
 
     def test_owner_checksum_inventory(self):
         self.assertEqual(len(flir.PART_MD5), 12)
