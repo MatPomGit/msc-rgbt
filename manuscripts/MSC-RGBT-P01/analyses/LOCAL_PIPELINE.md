@@ -39,7 +39,8 @@ on the manufacturer portal, compares its published MD5 list to a pinned
 reference, checks each completed part and computes SHA-256 from the bytes.
 Existing verified files are skipped, interrupted transfers resume where
 supported, and temporary files remain available for retry. An existing
-final file with the wrong checksum is preserved and must be moved aside.
+final file with the wrong checksum or invalid metadata is preserved and must
+be moved aside. Newly downloaded invalid metadata is retried before promotion.
 The locally generated manifest uses the existing pipeline's SHA-256 schema;
 local hashes are not manufacturer-published SHA-256 values. If the
 manufacturer changes a link or checksum, stop and review the release.
